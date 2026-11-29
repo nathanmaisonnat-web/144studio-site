@@ -47,3 +47,13 @@ Case « Je ne suis pas un robot » (Google reCAPTCHA v2) : `bash /var/www/144stu
 Après une modif du CSS ou du JS : changer le numéro `?v=` dans les pages HTML pour forcer le rechargement.
 
 En cas de souci : `systemctl status 144studio-contact` et `journalctl -u 144studio-contact -n 30`.
+
+## Appli « 144 Devis » (https://144studio.fr/admin/)
+
+Appli web installable (téléphone) : liste des demandes, suivi (nouveau, en cours, devis envoyé, gagné, perdu),
+notes perso, et **notification à chaque nouvelle demande** (Web Push, sans service tiers).
+
+- Fichiers : `admin/` (interface, service worker, icônes) ; serveur : `deploy/admin144.py`, `deploy/webpush144.py`.
+- Activation, une fois : `bash /var/www/144studio/deploy/setup-admin.sh` (choisir le mot de passe).
+- Données : `/var/lib/144studio/` (demandes.json, sessions, abonnements, clé de notification). À sauvegarder.
+- iPhone : ouvrir le site dans Safari, Partager › « Sur l'écran d'accueil », puis activer les notifications depuis l'appli.

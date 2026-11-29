@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>144 Devis</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0A0B0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="144 Devis">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=202611291746">
+<link rel="stylesheet" href="admin.css?v=202611291746">
+</head>
+<body class="app">
+
+<header class="app-top">
+  <div class="app-top-in">
+    <span class="brand" aria-label="144 Devis">
+      <span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-word" aria-hidden="true"><b>144</b><small>DEVIS</small></span>
+    </span>
+    <div class="app-actions" id="actions" hidden>
+      <button class="icon-btn" type="button" id="btnNotif" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="pastille" id="notifOn" hidden></span>
+      </button>
+      <button class="icon-btn" type="button" id="btnSortie" aria-label="Se déconnecter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="app-main">
+
+  <!-- Connexion -->
+  <section class="login" id="vueConnexion" hidden>
+    <div class="login-card">
+      <span class="label">// Accès privé</span>
+      <h1>144 Devis</h1>
+      <p class="muted">Tes demandes de devis, au même endroit, avec une notification à chaque nouvelle.</p>
+      <form id="formConnexion" class="field-stack">
+        <div class="field"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" required></div>
+        <p class="form-msg" id="msgConnexion" role="alert" hidden></p>
+        <button class="btn-devis full" type="submit"><span class="bd-txt">Se connecter</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Liste -->
+  <section id="vueListe" hidden>
+    <div class="banniere" id="banniere" hidden>
+      <div>
+        <b>Active les notifications</b>
+        <p id="banniereTexte">Ton téléphone sonnera à chaque nouvelle demande de devis.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" id="btnActiver">Activer</button>
+    </div>
+
+    <div class="tete">
+      <h1 class="h2">Demandes</h1>
+      <span class="mono muted small" id="maj"></span>
+    </div>
+    <div class="filtres" id="filtres" role="group" aria-label="Filtrer par statut"></div>
+    <div class="liste" id="liste" aria-live="polite"></div>
+  </section>
+
+  <!-- Détail -->
+  <section class="detail" id="vueDetail" hidden tabindex="-1">
+    <button class="retour" type="button" id="btnRetour">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 18l-6-6 6-6"/></svg>Toutes les demandes</button>
+    <div id="detail"></div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="app.js?v=202611291746" defer></script>
+</body>
+</html>

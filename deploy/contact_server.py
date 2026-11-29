@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Formulaire de contact de 144studio.fr.
+"""Formulaire de contact et appli « 144 Devis » de 144studio.fr.
 
-Petit service local (127.0.0.1:3144) appelé par Nginx sur POST /api/contact.
-Il envoie la demande dans la boîte contact@144studio.fr via le SMTP IONOS.
-Aucune dépendance : uniquement la bibliothèque standard de Python.
+Petit service local (127.0.0.1:3144) appelé par Nginx :
+  POST /api/contact   → enregistre la demande, l'envoie par mail (SMTP IONOS) et notifie l'appli
+  /api/admin/...      → appli 144 Devis (voir admin144.py)
+Dépendances : bibliothèque standard ; python3-cryptography pour les notifications (facultatif).
 
 Réglages (fichier lu au démarrage, jamais dans le dépôt) :
   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_TO
   RECAPTCHA_SITE, RECAPTCHA_SECRET (facultatifs : active la case « Je ne suis pas un robot »)
+  ADMIN_PASS_HASH (facultatif : active l'appli 144 Devis, créé par setup-admin.sh)
 Le chemin du fichier vient de systemd (LoadCredential) ou du 1er argument.
   python3 contact_server.py --test /etc/144studio-contact.env   → teste la connexion SMTP
 """
@@ -15,6 +17,8 @@ import json, os, re, smtplib, ssl, sys, time, urllib.parse, urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import admin144
 
 PORT = 3144
 TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
@@ -106,12 +110,16 @@ class Contact(BaseHTTPRequestHandler):
         self.wfile.write(corps)
 
     def do_GET(self):
+        if self.path.startswith('/api/admin/'):
+            return admin144.traiter(self, 'GET', self.cfg)
         # La page contact demande ici la clé publique reCAPTCHA (vide = pas de captcha)
         if self.path.split('?')[0] != '/api/contact':
             return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
         self.repondre(200, {'recaptcha': self.cfg.get('RECAPTCHA_SITE', '') if self.cfg.get('RECAPTCHA_SECRET') else ''})
 
     def do_POST(self):
+        if self.path.startswith('/api/admin/'):
+            return admin144.traiter(self, 'POST', self.cfg)
         if self.path.split('?')[0] != '/api/contact':
             return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
         try:
@@ -178,6 +186,17 @@ class Contact(BaseHTTPRequestHandler):
             'Nouvelle demande de devis depuis 144studio.fr\n\n%s\n\nProjet :\n%s\n\n'
             '— Réponds directement à ce mail pour écrire à %s.\n' % (infos, message, nom))
 
+        # 1. Enregistrement dans l'appli (aucune demande perdue même si le mail échoue)
+        try:
+            enregistre = admin144.enregistrer_demande({'nom': nom, 'email': email, 'discord': discord, 'type': typ,
+                                                      'pour_qui': pour_qui, 'delai': delai, 'budget': budget,
+                                                      'lien': lien, 'message': message})
+        except Exception as e:
+            sys.stderr.write('Erreur enregistrement : %r\n' % e)
+            enregistre = None
+
+        # 2. Mail dans contact@144studio.fr
+        mail_ok = True
         try:
             if os.environ.get('CONTACT_DRY_RUN'):
                 sys.stderr.write(msg.as_string() + '\n')
@@ -186,7 +205,15 @@ class Contact(BaseHTTPRequestHandler):
                     s.send_message(msg)
         except Exception as e:
             sys.stderr.write('Erreur SMTP : %r\n' % e)
+            mail_ok = False
+        if not mail_ok and not enregistre:
             return self.repondre(502, {'ok': False, 'erreur': "L'envoi a échoué. Écris-nous directement par mail."})
+
+        # 3. Notification sur le téléphone
+        try:
+            admin144.notifier('Nouvelle demande de devis', '%s — %s' % (typ, nom), '/admin/#%s' % (enregistre or ''))
+        except Exception as e:
+            sys.stderr.write('Erreur notification : %r\n' % e)
 
         recents.append(maintenant)
         Contact.envois[ip] = recents

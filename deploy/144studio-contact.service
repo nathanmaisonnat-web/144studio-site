@@ -1,5 +1,5 @@
 [Unit]
-Description=Formulaire de contact 144studio.fr
+Description=Formulaire de contact et appli 144 Devis (144studio.fr)
 After=network-online.target
 Wants=network-online.target
 
@@ -7,6 +7,9 @@ Wants=network-online.target
 ExecStart=/usr/bin/python3 /var/www/144studio/deploy/contact_server.py
 LoadCredential=contact.env:/etc/144studio-contact.env
 DynamicUser=yes
+# Demandes, sessions et clés de notification (/var/lib/144studio)
+StateDirectory=144studio
+StateDirectoryMode=0700
 Restart=always
 RestartSec=3
 NoNewPrivileges=yes
