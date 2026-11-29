@@ -12,7 +12,16 @@ git -C "$DIR" pull -q --ff-only
 
 read -rp "Clé du site reCAPTCHA (site key) : " SITE
 read -rsp "Clé secrète reCAPTCHA (secret key, rien ne s'affiche) : " SECRET; echo
+# Nettoyage : espaces, retours à la ligne et caractères invisibles collés par erreur
+SITE=$(printf '%s' "$SITE" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
+SECRET=$(printf '%s' "$SECRET" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
 if [ -z "$SITE" ] || [ -z "$SECRET" ]; then echo "Les deux clés sont nécessaires."; exit 1; fi
+if [ "$SITE" = "$SECRET" ]; then echo "Tu as collé deux fois la même clé : la 2e doit être la clé SECRÈTE."; exit 1; fi
+for K in "$SITE" "$SECRET"; do
+  if ! printf '%s' "$K" | grep -Eq '^6L[A-Za-z0-9_-]{38}$'; then
+    echo "Une des clés n'a pas le bon format (40 caractères commençant par 6L). Recopie-la avec le bouton « Copier » de Google."; exit 1
+  fi
+done
 
 TMP=$(mktemp)
 grep -v '^RECAPTCHA_' "$ENVF" > "$TMP" || true
