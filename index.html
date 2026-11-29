@@ -17,9 +17,18 @@
 <meta property="og:image" content="https://144studio.fr/assets/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/unbounded-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=202611291659">
+<script src="assets/js/intro.js?v=202611291727"></script>
+<link rel="stylesheet" href="assets/css/style.css?v=202611291727">
 </head>
 <body>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-logo">
+    <span class="intro-lines"><i></i><i></i><i></i></span>
+    <span class="intro-word"><b id="introNum">144</b><small>STUDIO</small></span>
+  </div>
+  <span class="intro-hz">SITES WEB &amp; BOTS DISCORD</span>
+</div>
 
 <header class="top">
   <div class="wrap">
@@ -31,7 +40,7 @@
       <a href="#offres">Offres</a>
       <a href="#process">Comment ça marche</a>
       <a href="#realisations">Réalisations</a>
-      <a class="btn btn-primary btn-sm" href="contact.html">Demander un devis</a>
+      <a class="btn-devis sm" href="contact.html"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
     </nav>
   </div>
 </header>
@@ -45,8 +54,7 @@
         <h1>Des sites rapides. Des bots <em>sans lag.</em></h1>
         <p class="lead">Sites vitrines et bots Discord pour équipes esport, streamers, clubs et petites entreprises. Simple, efficace, à petit prix.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="contact.html">Demander un devis
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn-devis" href="contact.html"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
           <a class="btn btn-ghost" href="#realisations">Voir les réalisations</a>
         </div>
         <span class="trust">Devis gratuit · Réponse rapide · Suivi sur Discord</span>
@@ -112,7 +120,7 @@
           </ul>
           <div class="sep"></div>
           <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
-          <a class="btn btn-ghost" href="contact.html?type=Site%20vitrine">Demander un devis</a>
+          <a class="btn-devis alt full" href="contact.html?type=Site%20vitrine"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
         </article>
 
         <article class="offre star reveal">
@@ -126,7 +134,7 @@
           </ul>
           <div class="sep"></div>
           <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
-          <a class="btn btn-primary" href="contact.html?type=Pack%20duo">Demander un devis</a>
+          <a class="btn-devis full" href="contact.html?type=Pack%20duo"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
         </article>
 
         <article class="offre reveal">
@@ -140,7 +148,7 @@
           </ul>
           <div class="sep"></div>
           <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
-          <a class="btn btn-ghost" href="contact.html?type=Bot%20Discord">Demander un devis</a>
+          <a class="btn-devis alt full" href="contact.html?type=Bot%20Discord"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
         </article>
       </div>
     </div>
@@ -204,7 +212,7 @@
         <h2 class="h2">Passe ton projet en 144 Hz</h2>
         <p>Explique ton projet en deux lignes, on te répond avec un devis clair.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="contact.html">Demander un devis</a>
+          <a class="btn-devis" href="contact.html"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
           <a class="btn btn-ghost" data-discord href="#contact" hidden>Rejoindre le Discord</a>
         </div>
         <span class="mail">Formulaire en 1 minute · ou écris à <a href="mailto:contact@144studio.fr">contact@144studio.fr</a></span>
@@ -225,6 +233,6 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=202611291723" defer></script>
+<script src="assets/js/main.js?v=202611291727" defer></script>
 </body>
 </html>

@@ -31,7 +31,7 @@ def verifier_captcha(secret, jeton, ip):
         return False
     if os.environ.get('CONTACT_DRY_RUN'):
         return jeton == 'test-ok'
-    data = urllib.parse.urlencode({'secret': secret, 'response': jeton, 'remoteip': ip}).encode()
+    data = urllib.parse.urlencode({'secret': secret, 'response': jeton}).encode()
     with urllib.request.urlopen('https://www.google.com/recaptcha/api/siteverify', data=data, timeout=10) as r:
         res = json.loads(r.read().decode())
     ok = bool(res.get('success')) and res.get('hostname') in HOTES

@@ -80,8 +80,9 @@ document.querySelectorAll('[data-copy]').forEach(b => {
     }
 
     btn.disabled = true;
-    const label = btn.firstChild.textContent;
-    btn.firstChild.textContent = 'Envoi en cours… ';
+    const txt = btn.querySelector('.bd-txt');
+    const label = txt.textContent;
+    txt.textContent = 'Envoi en cours…';
     try {
       const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
       const res = await r.json().catch(() => ({}));
@@ -95,7 +96,7 @@ document.querySelectorAll('[data-copy]').forEach(b => {
       if (widget !== null) grecaptcha.reset(widget);
     } finally {
       btn.disabled = false;
-      btn.firstChild.textContent = label;
+      txt.textContent = label;
     }
   });
 })();
@@ -106,6 +107,29 @@ if (CONFIG.discord) {
     a.href = CONFIG.discord; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false;
   });
 }
+
+// Intro « 144 Studio » : compteur 000 → 144, puis le rideau se lève
+(function intro() {
+  const el = document.getElementById('intro');
+  if (!el) return;
+  const root = document.documentElement;
+  if (!root.classList.contains('intro-on')) { el.remove(); return; }
+  const num = document.getElementById('introNum');
+  const t0 = performance.now();
+  num.textContent = '000';
+  const tick = now => {
+    const p = Math.min(1, Math.max(0, (now - t0 - 120) / 720));
+    num.textContent = String(Math.round(144 * (1 - Math.pow(1 - p, 3)))).padStart(3, '0');
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  let fini = false;
+  const fin = () => { if (fini) return; fini = true; root.classList.remove('intro-on'); el.remove(); };
+  el.addEventListener('animationend', e => { if (e.target === el) fin(); });
+  el.addEventListener('click', fin);
+  document.addEventListener('keydown', fin, { once: true });
+  setTimeout(fin, 2600);
+})();
 
 // Année du pied de page
 const y = document.getElementById('year');
