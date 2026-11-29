@@ -19,7 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 3144
 TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
 EMAIL_RE = re.compile(r'^[^@\s<>"]{1,64}@[^@\s<>"]{1,190}\.[A-Za-z]{2,24}$')
-MAX_PAR_HEURE = 5
+MAX_PAR_HEURE = 5          # envois réussis par IP et par heure
+MAX_ESSAIS = 15            # tentatives par IP en 10 minutes (protège le quota Google)
 HOTES = {'144studio.fr', 'www.144studio.fr'}
 
 
@@ -32,7 +33,11 @@ def verifier_captcha(secret, jeton, ip):
     data = urllib.parse.urlencode({'secret': secret, 'response': jeton, 'remoteip': ip}).encode()
     with urllib.request.urlopen('https://www.google.com/recaptcha/api/siteverify', data=data, timeout=10) as r:
         res = json.loads(r.read().decode())
-    return bool(res.get('success')) and res.get('hostname') in HOTES
+    ok = bool(res.get('success')) and res.get('hostname') in HOTES
+    if not ok:
+        # Raison du refus dans le journal (journalctl -u 144studio-contact), sans le jeton
+        sys.stderr.write('reCAPTCHA refusé : success=%s hostname=%s erreurs=%s\n' % (res.get('success'), res.get('hostname'), res.get('error-codes')))
+    return ok
 
 
 def lire_reglages(chemin):
@@ -76,7 +81,16 @@ def nettoyer(v, n):
 
 class Contact(BaseHTTPRequestHandler):
     cfg = None
-    envois = {}  # ip -> [horodatages]
+    envois = {}  # ip -> [horodatages des envois réussis]
+    essais = {}  # ip -> [horodatages des tentatives]
+
+    @classmethod
+    def menage(cls, maintenant):
+        # Évite que la mémoire grossisse avec des milliers d'IP
+        for tab, duree in ((cls.envois, 3600), (cls.essais, 600)):
+            if len(tab) > 2000:
+                for k in [k for k, v in tab.items() if not v or maintenant - v[-1] > duree]:
+                    del tab[k]
 
     def log_message(self, fmt, *args):
         sys.stderr.write('%s %s\n' % (self.headers.get('X-Real-IP', '-'), fmt % args))
@@ -130,6 +144,13 @@ class Contact(BaseHTTPRequestHandler):
             return self.repondre(400, {'ok': False, 'erreur': 'Décris ton projet en quelques mots.'})
 
         ip = self.headers.get('X-Real-IP') or self.client_address[0]
+        maintenant = time.time()
+        Contact.menage(maintenant)
+        essais = [t for t in Contact.essais.get(ip, []) if maintenant - t < 600]
+        if len(essais) >= MAX_ESSAIS:
+            return self.repondre(429, {'ok': False, 'erreur': 'Trop de tentatives. Réessaie dans quelques minutes ou écris directement par mail.'})
+        essais.append(maintenant)
+        Contact.essais[ip] = essais
 
         if self.cfg.get('RECAPTCHA_SECRET'):
             try:
@@ -140,7 +161,6 @@ class Contact(BaseHTTPRequestHandler):
             if not humain:
                 return self.repondre(400, {'ok': False, 'erreur': 'Coche la case « Je ne suis pas un robot ».', 'captcha': True})
 
-        maintenant = time.time()
         recents = [t for t in Contact.envois.get(ip, []) if maintenant - t < 3600]
         if len(recents) >= MAX_PAR_HEURE:
             return self.repondre(429, {'ok': False, 'erreur': 'Trop de messages envoyés. Réessaie plus tard ou écris directement par mail.'})

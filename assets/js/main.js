@@ -39,7 +39,10 @@ document.querySelectorAll('[data-copy]').forEach(b => {
   fetch('/api/contact', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => { cleCaptcha = c.recaptcha || ''; }).catch(() => {});
   window.onCaptcha144 = () => {
     document.getElementById('captchaBox').hidden = false;
-    widget = grecaptcha.render('captcha', { sitekey: cleCaptcha, theme: 'dark' });
+    widget = grecaptcha.render('captcha', {
+      sitekey: cleCaptcha, theme: 'dark',
+      'expired-callback': () => erreur('La case anti-robot a expiré (au bout de 2 minutes) : coche-la à nouveau juste avant d\'envoyer.')
+    });
   };
   const chargerCaptcha = () => {
     if (!cleCaptcha || captchaDemande) return;
