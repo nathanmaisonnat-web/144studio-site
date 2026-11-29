@@ -348,3 +348,42 @@ html.intro-on .intro { clip-path: inset(0 0 0 0); }
 .code-ligne b { font: 600 clamp(26px, 5vw, 34px) var(--mono); letter-spacing: 3px; color: var(--accent); }
 .code-box p { font-size: 15px; line-height: 1.55; color: var(--texte-2); }
 .code-box .btn-devis { align-self: flex-start; }
+
+/* ================= Page « Pourquoi 144 Studio » ================= */
+.nav a[aria-current="page"] { color: var(--accent) !important; }
+.pq-hero { padding-top: 88px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 22px; }
+.pq-hero h1 { max-width: 900px; }
+.pq-hero h1 { font-family: var(--titre); font-weight: 700; font-size: clamp(36px, 5.4vw, 64px); line-height: 1.06; letter-spacing: -2px; }
+.pq-hero h1 em { font-style: normal; color: var(--accent); }
+.pq-hero .lead { font-size: 19px; line-height: 1.6; color: var(--gris); max-width: 720px; }
+.pq-objectif { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pq-pilier { padding: 40px 28px 40px 0; display: flex; flex-direction: column; gap: 12px; }
+.pq-pilier + .pq-pilier { border-left: 1px solid var(--ligne); padding-left: 28px; }
+.pq-pilier .num { font: 600 13px var(--mono); color: var(--accent); }
+.pq-pilier h2 { font-family: var(--titre); font-weight: 700; font-size: 26px; letter-spacing: -.5px; }
+.pq-pilier p { font-size: 16px; line-height: 1.6; color: var(--gris); }
+@media (max-width: 760px) {
+  .pq-objectif { grid-template-columns: 1fr; }
+  .pq-pilier { padding: 28px 0; }
+  .pq-pilier + .pq-pilier { border-left: 0; border-top: 1px solid var(--ligne); padding-left: 0; }
+}
+.pq-tableau { border: 1px solid var(--acier); }
+.pq-ligne { display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr); }
+.pq-ligne + .pq-ligne { border-top: 1px solid var(--acier); }
+.pq-ligne > span { padding: 18px 20px; font-size: 15px; line-height: 1.5; color: var(--gris); }
+.pq-ligne > span[role="rowheader"] { font: 600 12px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--blanc); }
+.pq-ligne > .pq-nous { background: rgba(184, 255, 59, .05); color: var(--blanc); border-left: 1px solid rgba(184, 255, 59, .35); }
+.pq-entete > span { font: 600 12px var(--mono); letter-spacing: 2px; text-transform: uppercase; padding-top: 14px; padding-bottom: 14px; }
+.pq-entete > .pq-nous { color: var(--accent); }
+@media (max-width: 760px) {
+  .pq-ligne { grid-template-columns: 1fr 1fr; }
+  .pq-ligne > span[role="rowheader"] { grid-column: 1 / -1; padding-bottom: 0; }
+  .pq-entete > span:first-child { display: none; }
+}
+.pq-prix { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
+.pq-prix-texte { flex: 1 1 380px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.pq-prix-texte p { font-size: 17px; line-height: 1.6; color: var(--gris); max-width: 520px; }
+.pq-inclus { flex: 1 1 380px; list-style: none; margin: 0; padding: 0; border: 1px solid var(--acier); background: var(--graphite); }
+.pq-inclus li { display: flex; gap: 16px; align-items: baseline; padding: 18px 22px; font-size: 16px; }
+.pq-inclus li + li { border-top: 1px solid var(--acier); }
+.pq-inclus .mono { font-weight: 600; font-size: 13px; color: var(--accent); }
