@@ -7,10 +7,11 @@ Aucune dépendance : uniquement la bibliothèque standard de Python.
 
 Réglages (fichier lu au démarrage, jamais dans le dépôt) :
   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_TO
+  RECAPTCHA_SITE, RECAPTCHA_SECRET (facultatifs : active la case « Je ne suis pas un robot »)
 Le chemin du fichier vient de systemd (LoadCredential) ou du 1er argument.
   python3 contact_server.py --test /etc/144studio-contact.env   → teste la connexion SMTP
 """
-import json, os, re, smtplib, ssl, sys, time
+import json, os, re, smtplib, ssl, sys, time, urllib.parse, urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +20,19 @@ PORT = 3144
 TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
 EMAIL_RE = re.compile(r'^[^@\s<>"]{1,64}@[^@\s<>"]{1,190}\.[A-Za-z]{2,24}$')
 MAX_PAR_HEURE = 5
+HOTES = {'144studio.fr', 'www.144studio.fr'}
+
+
+def verifier_captcha(secret, jeton, ip):
+    """Vérifie la case reCAPTCHA auprès de Google. Renvoie True si c'est un humain."""
+    if not jeton or len(jeton) > 4000:
+        return False
+    if os.environ.get('CONTACT_DRY_RUN'):
+        return jeton == 'test-ok'
+    data = urllib.parse.urlencode({'secret': secret, 'response': jeton, 'remoteip': ip}).encode()
+    with urllib.request.urlopen('https://www.google.com/recaptcha/api/siteverify', data=data, timeout=10) as r:
+        res = json.loads(r.read().decode())
+    return bool(res.get('success')) and res.get('hostname') in HOTES
 
 
 def lire_reglages(chemin):
@@ -77,7 +91,10 @@ class Contact(BaseHTTPRequestHandler):
         self.wfile.write(corps)
 
     def do_GET(self):
-        self.repondre(405, {'ok': False, 'erreur': 'Méthode non autorisée.'})
+        # La page contact demande ici la clé publique reCAPTCHA (vide = pas de captcha)
+        if self.path.split('?')[0] != '/api/contact':
+            return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
+        self.repondre(200, {'recaptcha': self.cfg.get('RECAPTCHA_SITE', '') if self.cfg.get('RECAPTCHA_SECRET') else ''})
 
     def do_POST(self):
         if self.path.split('?')[0] != '/api/contact':
@@ -113,6 +130,16 @@ class Contact(BaseHTTPRequestHandler):
             return self.repondre(400, {'ok': False, 'erreur': 'Décris ton projet en quelques mots.'})
 
         ip = self.headers.get('X-Real-IP') or self.client_address[0]
+
+        if self.cfg.get('RECAPTCHA_SECRET'):
+            try:
+                humain = verifier_captcha(self.cfg['RECAPTCHA_SECRET'], str(d.get('captcha') or ''), ip)
+            except Exception as e:
+                sys.stderr.write('Erreur reCAPTCHA : %r\n' % e)
+                return self.repondre(502, {'ok': False, 'erreur': 'Vérification anti-robot impossible pour le moment. Réessaie dans un instant.'})
+            if not humain:
+                return self.repondre(400, {'ok': False, 'erreur': 'Coche la case « Je ne suis pas un robot ».', 'captcha': True})
+
         maintenant = time.time()
         recents = [t for t in Contact.envois.get(ip, []) if maintenant - t < 3600]
         if len(recents) >= MAX_PAR_HEURE:

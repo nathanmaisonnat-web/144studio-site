@@ -41,4 +41,9 @@ par le SMTP IONOS dans contact@144studio.fr (Répondre = répondre au client). A
 Activation, une seule fois sur le serveur : `bash /var/www/144studio/deploy/setup-contact.sh`
 (le mot de passe de la boîte est demandé et reste dans `/etc/144studio-contact.env`, jamais sur GitHub).
 
+Case « Je ne suis pas un robot » (Google reCAPTCHA v2) : `bash /var/www/144studio/deploy/setup-recaptcha.sh`
+(demande la clé du site et la clé secrète, stockées dans le même fichier). Sans clés, le formulaire marche sans captcha.
+
+Après une modif du CSS ou du JS : changer le numéro `?v=` dans les pages HTML pour forcer le rechargement.
+
 En cas de souci : `systemctl status 144studio-contact` et `journalctl -u 144studio-contact -n 30`.

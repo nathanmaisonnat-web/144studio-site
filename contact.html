@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://144studio.fr/contact.html">
 <meta property="og:image" content="https://144studio.fr/assets/img/og.png">
 <link rel="preload" href="assets/fonts/unbounded-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=202611291652">
+<link rel="stylesheet" href="assets/css/style.css?v=202611291659">
 </head>
 <body>
 
@@ -91,6 +91,11 @@
 
       <div class="hp" aria-hidden="true"><label for="f-site">Ne pas remplir</label><input id="f-site" name="site_web" type="text" tabindex="-1" autocomplete="off"></div>
 
+      <div class="captcha-field" id="captchaBox" hidden>
+        <div id="captcha"></div>
+        <span class="mono muted small">Protection anti-robot Google reCAPTCHA · <a href="mentions-legales.html#recaptcha">en savoir plus</a></span>
+      </div>
+
       <p class="form-msg" id="formMsg" role="alert" hidden></p>
       <div class="form-foot">
         <button class="btn btn-primary" type="submit" id="sendBtn">Envoyer ma demande
@@ -119,6 +124,6 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=202611291652" defer></script>
+<script src="assets/js/main.js?v=202611291659" defer></script>
 </body>
 </html>

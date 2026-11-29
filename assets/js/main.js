@@ -32,6 +32,25 @@ document.querySelectorAll('[data-copy]').forEach(b => {
   if (t) form.querySelectorAll('input[name="type"]').forEach(r => { r.checked = r.value === t; });
 
   const erreur = html => { msg.innerHTML = html; msg.hidden = false; msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+
+  // Google reCAPTCHA : la clé publique vient du serveur, le script Google
+  // ne se charge qu'au moment où le visiteur commence à remplir le formulaire.
+  let cleCaptcha = '', widget = null, captchaDemande = false;
+  fetch('/api/contact', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => { cleCaptcha = c.recaptcha || ''; }).catch(() => {});
+  window.onCaptcha144 = () => {
+    document.getElementById('captchaBox').hidden = false;
+    widget = grecaptcha.render('captcha', { sitekey: cleCaptcha, theme: 'dark' });
+  };
+  const chargerCaptcha = () => {
+    if (!cleCaptcha || captchaDemande) return;
+    captchaDemande = true;
+    const sc = document.createElement('script');
+    sc.src = 'https://www.google.com/recaptcha/api.js?onload=onCaptcha144&render=explicit&hl=fr';
+    sc.async = true; sc.defer = true;
+    document.head.appendChild(sc);
+  };
+  form.addEventListener('focusin', chargerCaptcha);
+  form.addEventListener('input', chargerCaptcha);
   const secours = ' Tu peux aussi écrire directement à <a href="mailto:' + CONFIG.email + '">' + CONFIG.email + '</a>.';
 
   form.addEventListener('submit', async e => {
@@ -51,6 +70,12 @@ document.querySelectorAll('[data-copy]').forEach(b => {
       return erreur('Il manque ' + manque.map(m => m[1]).join(', ') + '.');
     }
 
+    if (cleCaptcha) {
+      if (widget === null) { chargerCaptcha(); return erreur('La vérification anti-robot se charge, réessaie dans une seconde.'); }
+      d.captcha = grecaptcha.getResponse(widget);
+      if (!d.captcha) { document.getElementById('captchaBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); return erreur('Coche la case « Je ne suis pas un robot ».'); }
+    }
+
     btn.disabled = true;
     const label = btn.firstChild.textContent;
     btn.firstChild.textContent = 'Envoi en cours… ';
@@ -64,6 +89,7 @@ document.querySelectorAll('[data-copy]').forEach(b => {
       ok.hidden = false; ok.focus();
     } catch (err) {
       erreur((err.message || "L'envoi a échoué.") + secours);
+      if (widget !== null) grecaptcha.reset(widget);
     } finally {
       btn.disabled = false;
       btn.firstChild.textContent = label;
