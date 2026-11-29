@@ -7,13 +7,14 @@ Site statique : HTML, CSS et un peu de JavaScript. Pas de base de données, pas 
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Page d'accueil (offres, étapes, réalisations, contact) |
+| `contact.html` | Page « Demande de devis » : formulaire envoyé dans contact@144studio.fr |
 | `mentions-legales.html` | Mentions légales — **compléter statut/SIRET et adresse** |
 | `404.html` | Page d'erreur |
 | `assets/css/style.css` | Styles (couleurs en haut du fichier, dans `:root`) |
 | `assets/js/main.js` | Réglages en haut : adresse mail et lien Discord |
 | `assets/img/` | Captures des réalisations, image de partage `og.png` |
 | `assets/fonts/` | Polices Unbounded, Inter, JetBrains Mono (hébergées ici) |
-| `deploy/` | Configuration Nginx et script d'installation du VPS |
+| `deploy/` | Nginx, scripts d'installation, service du formulaire (`contact_server.py`) |
 
 ## Réglages rapides
 
@@ -31,3 +32,13 @@ bash /var/www/144studio/deploy/setup.sh ton@email.fr
 ```
 
 Ensuite, chaque modification envoyée sur la branche `main` est en ligne en 2 minutes maximum.
+
+## Formulaire de contact
+
+`deploy/contact_server.py` (Python, sans dépendance) reçoit le formulaire sur `/api/contact` et l'envoie
+par le SMTP IONOS dans contact@144studio.fr (Répondre = répondre au client). Anti-spam : champ piège et 5 envois/heure par IP.
+
+Activation, une seule fois sur le serveur : `bash /var/www/144studio/deploy/setup-contact.sh`
+(le mot de passe de la boîte est demandé et reste dans `/etc/144studio-contact.env`, jamais sur GitHub).
+
+En cas de souci : `systemctl status 144studio-contact` et `journalctl -u 144studio-contact -n 30`.

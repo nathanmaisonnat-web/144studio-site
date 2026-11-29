@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Formulaire de contact de 144studio.fr.
+
+Petit service local (127.0.0.1:3144) appelé par Nginx sur POST /api/contact.
+Il envoie la demande dans la boîte contact@144studio.fr via le SMTP IONOS.
+Aucune dépendance : uniquement la bibliothèque standard de Python.
+
+Réglages (fichier lu au démarrage, jamais dans le dépôt) :
+  SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_TO
+Le chemin du fichier vient de systemd (LoadCredential) ou du 1er argument.
+  python3 contact_server.py --test /etc/144studio-contact.env   → teste la connexion SMTP
+"""
+import json, os, re, smtplib, ssl, sys, time
+from email.message import EmailMessage
+from email.utils import formataddr
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 3144
+TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
+EMAIL_RE = re.compile(r'^[^@\s<>"]{1,64}@[^@\s<>"]{1,190}\.[A-Za-z]{2,24}$')
+MAX_PAR_HEURE = 5
+
+
+def lire_reglages(chemin):
+    cfg = {}
+    with open(chemin, encoding='utf-8') as f:
+        for ligne in f:
+            ligne = ligne.rstrip('\n')
+            if '=' in ligne and not ligne.lstrip().startswith('#'):
+                k, v = ligne.split('=', 1)
+                cfg[k.strip()] = v
+    for k in ('SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_TO'):
+        if not cfg.get(k):
+            raise SystemExit('Réglage manquant : ' + k)
+    return cfg
+
+
+def chemin_reglages():
+    if len(sys.argv) > 1 and not sys.argv[-1].startswith('--'):
+        return sys.argv[-1]
+    cred = os.environ.get('CREDENTIALS_DIRECTORY')
+    if cred:
+        return os.path.join(cred, 'contact.env')
+    return '/etc/144studio-contact.env'
+
+
+def smtp(cfg):
+    ctx = ssl.create_default_context()
+    port = int(cfg['SMTP_PORT'])
+    if port == 465:
+        s = smtplib.SMTP_SSL(cfg['SMTP_HOST'], port, context=ctx, timeout=20)
+    else:
+        s = smtplib.SMTP(cfg['SMTP_HOST'], port, timeout=20)
+        s.starttls(context=ctx)
+    s.login(cfg['SMTP_USER'], cfg['SMTP_PASS'])
+    return s
+
+
+def nettoyer(v, n):
+    return re.sub(r'[\r\n\t]+', ' ', str(v or '')).strip()[:n]
+
+
+class Contact(BaseHTTPRequestHandler):
+    cfg = None
+    envois = {}  # ip -> [horodatages]
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write('%s %s\n' % (self.headers.get('X-Real-IP', '-'), fmt % args))
+
+    def repondre(self, code, obj):
+        corps = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(corps)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(corps)
+
+    def do_GET(self):
+        self.repondre(405, {'ok': False, 'erreur': 'Méthode non autorisée.'})
+
+    def do_POST(self):
+        if self.path.split('?')[0] != '/api/contact':
+            return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+            if n <= 0 or n > 16000:
+                return self.repondre(413, {'ok': False, 'erreur': 'Message trop long.'})
+            d = json.loads(self.rfile.read(n).decode('utf-8'))
+        except Exception:
+            return self.repondre(400, {'ok': False, 'erreur': 'Requête invalide.'})
+
+        # Piège à robots : ce champ est invisible pour les humains
+        if d.get('site_web'):
+            return self.repondre(200, {'ok': True})
+
+        nom = nettoyer(d.get('nom'), 100)
+        email = nettoyer(d.get('email'), 254)
+        typ = nettoyer(d.get('type'), 40)
+        discord = nettoyer(d.get('discord'), 60)
+        pour_qui = nettoyer(d.get('pour_qui'), 60)
+        delai = nettoyer(d.get('delai'), 60)
+        budget = nettoyer(d.get('budget'), 60)
+        lien = nettoyer(d.get('lien'), 300)
+        message = str(d.get('message') or '').strip()[:5000]
+        if typ not in TYPES:
+            typ = 'Autre'
+        if len(nom) < 2:
+            return self.repondre(400, {'ok': False, 'erreur': 'Indique ton nom.'})
+        if not EMAIL_RE.match(email):
+            return self.repondre(400, {'ok': False, 'erreur': 'Adresse mail invalide.'})
+        if len(message) < 10:
+            return self.repondre(400, {'ok': False, 'erreur': 'Décris ton projet en quelques mots.'})
+
+        ip = self.headers.get('X-Real-IP') or self.client_address[0]
+        maintenant = time.time()
+        recents = [t for t in Contact.envois.get(ip, []) if maintenant - t < 3600]
+        if len(recents) >= MAX_PAR_HEURE:
+            return self.repondre(429, {'ok': False, 'erreur': 'Trop de messages envoyés. Réessaie plus tard ou écris directement par mail.'})
+
+        msg = EmailMessage()
+        msg['Subject'] = 'Demande de devis — %s — %s' % (typ, nom)
+        msg['From'] = formataddr(('Site 144 Studio', self.cfg['SMTP_USER']))
+        msg['To'] = self.cfg['MAIL_TO']
+        msg['Reply-To'] = formataddr((nom, email))
+        lignes = [('Nom', nom), ('Mail', email), ('Discord', discord), ('Projet', typ), ('Pour qui', pour_qui),
+                  ('Délai', delai), ('Budget', budget), ('Lien existant', lien)]
+        infos = '\n'.join('%s : %s' % (k, v) for k, v in lignes if v)
+        msg.set_content(
+            'Nouvelle demande de devis depuis 144studio.fr\n\n%s\n\nProjet :\n%s\n\n'
+            '— Réponds directement à ce mail pour écrire à %s.\n' % (infos, message, nom))
+
+        try:
+            if os.environ.get('CONTACT_DRY_RUN'):
+                sys.stderr.write(msg.as_string() + '\n')
+            else:
+                with smtp(self.cfg) as s:
+                    s.send_message(msg)
+        except Exception as e:
+            sys.stderr.write('Erreur SMTP : %r\n' % e)
+            return self.repondre(502, {'ok': False, 'erreur': "L'envoi a échoué. Écris-nous directement par mail."})
+
+        recents.append(maintenant)
+        Contact.envois[ip] = recents
+        return self.repondre(200, {'ok': True})
+
+
+def main():
+    cfg = lire_reglages(chemin_reglages())
+    if '--test' in sys.argv:
+        with smtp(cfg):
+            pass
+        print('Connexion SMTP OK (%s:%s, %s)' % (cfg['SMTP_HOST'], cfg['SMTP_PORT'], cfg['SMTP_USER']))
+        return
+    Contact.cfg = cfg
+    port = int(os.environ.get('CONTACT_PORT', PORT))
+    print('Formulaire de contact prêt sur 127.0.0.1:%d' % port, flush=True)
+    ThreadingHTTPServer(('127.0.0.1', port), Contact).serve_forever()
+
+
+if __name__ == '__main__':
+    main()

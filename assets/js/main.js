@@ -11,11 +11,65 @@ const CONFIG = {
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Liens mail pré-remplis
-const corps = "Bonjour,\n\nMon projet en quelques lignes :\n- Type (site, bot, les deux) :\n- Pour qui (équipe, club, entreprise…) :\n- Délai souhaité :\n\nMerci !";
-document.querySelectorAll('[data-mail]').forEach(a => {
-  a.href = 'mailto:' + CONFIG.email + '?subject=' + encodeURIComponent(a.dataset.mail) + '&body=' + encodeURIComponent(corps);
+// Bouton « Copier » l'adresse mail
+document.querySelectorAll('[data-copy]').forEach(b => {
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copié !'; }
+    catch { b.textContent = 'Sélectionne et copie'; }
+    setTimeout(() => { b.textContent = 'Copier'; }, 2000);
+  });
 });
+
+// Formulaire de demande de devis (page contact)
+(function devis() {
+  const form = document.getElementById('devis');
+  if (!form) return;
+  const msg = document.getElementById('formMsg');
+  const btn = document.getElementById('sendBtn');
+
+  // Type pré-sélectionné depuis le lien (contact.html?type=Bot%20Discord)
+  const t = new URLSearchParams(location.search).get('type');
+  if (t) form.querySelectorAll('input[name="type"]').forEach(r => { r.checked = r.value === t; });
+
+  const erreur = html => { msg.innerHTML = html; msg.hidden = false; msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  const secours = ' Tu peux aussi écrire directement à <a href="mailto:' + CONFIG.email + '">' + CONFIG.email + '</a>.';
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    msg.hidden = true;
+    form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+    const d = Object.fromEntries(new FormData(form).entries());
+
+    // Vérifications avant envoi
+    const manque = [];
+    if ((d.nom || '').trim().length < 2) manque.push(['f-nom', 'ton nom ou pseudo']);
+    if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test((d.email || '').trim())) manque.push(['f-email', 'une adresse mail valide']);
+    if ((d.message || '').trim().length < 10) manque.push(['f-message', 'une description de ton projet (quelques mots suffisent)']);
+    if (manque.length) {
+      manque.forEach(([id]) => document.getElementById(id).setAttribute('aria-invalid', 'true'));
+      document.getElementById(manque[0][0]).focus();
+      return erreur('Il manque ' + manque.map(m => m[1]).join(', ') + '.');
+    }
+
+    btn.disabled = true;
+    const label = btn.firstChild.textContent;
+    btn.firstChild.textContent = 'Envoi en cours… ';
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok || !res.ok) throw new Error(res.erreur || "L'envoi a échoué.");
+      document.getElementById('sentMail').textContent = d.email.trim();
+      form.hidden = true;
+      const ok = document.getElementById('sent');
+      ok.hidden = false; ok.focus();
+    } catch (err) {
+      erreur((err.message || "L'envoi a échoué.") + secours);
+    } finally {
+      btn.disabled = false;
+      btn.firstChild.textContent = label;
+    }
+  });
+})();
 
 // Boutons Discord : visibles seulement si un lien est configuré
 if (CONFIG.discord) {
