@@ -37,7 +37,7 @@ def verifier_captcha(secret, jeton, ip):
     ok = bool(res.get('success')) and res.get('hostname') in HOTES
     if not ok:
         # Raison du refus dans le journal (journalctl -u 144studio-contact), sans le jeton
-        sys.stderr.write('reCAPTCHA refusé : success=%s hostname=%s erreurs=%s\n' % (res.get('success'), res.get('hostname'), res.get('error-codes')))
+        sys.stderr.write('reCAPTCHA refusé : success=%s hostname=%s erreurs=%s jeton=%d car. (%s…)\n' % (res.get('success'), res.get('hostname'), res.get('error-codes'), len(jeton), jeton[:6]))
     return ok
 
 
