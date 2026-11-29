@@ -10,6 +10,7 @@ Réglages (fichier lu au démarrage, jamais dans le dépôt) :
   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_TO
   RECAPTCHA_SITE, RECAPTCHA_SECRET (facultatifs : active la case « Je ne suis pas un robot »)
   ADMIN_PASS_HASH (facultatif : active l'appli 144 Devis, créé par setup-admin.sh)
+  DISCORD_* (facultatifs : bot 144 Bot, écrits par discord_setup.py — voir discord144.py)
 Le chemin du fichier vient de systemd (LoadCredential) ou du 1er argument.
   python3 contact_server.py --test /etc/144studio-contact.env   → teste la connexion SMTP
 """
@@ -19,6 +20,7 @@ from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import admin144
+import discord144
 
 PORT = 3144
 TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
@@ -115,11 +117,14 @@ class Contact(BaseHTTPRequestHandler):
         # La page contact demande ici la clé publique reCAPTCHA (vide = pas de captcha)
         if self.path.split('?')[0] != '/api/contact':
             return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
-        self.repondre(200, {'recaptcha': self.cfg.get('RECAPTCHA_SITE', '') if self.cfg.get('RECAPTCHA_SECRET') else ''})
+        self.repondre(200, {'recaptcha': self.cfg.get('RECAPTCHA_SITE', '') if self.cfg.get('RECAPTCHA_SECRET') else '',
+                            'discord': self.cfg.get('DISCORD_INVITE', '')})
 
     def do_POST(self):
         if self.path.startswith('/api/admin/'):
             return admin144.traiter(self, 'POST', self.cfg)
+        if self.path.split('?')[0] == '/api/discord':
+            return discord144.traiter(self, self.cfg)
         if self.path.split('?')[0] != '/api/contact':
             return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
         try:
@@ -174,50 +179,79 @@ class Contact(BaseHTTPRequestHandler):
         if len(recents) >= MAX_PAR_HEURE:
             return self.repondre(429, {'ok': False, 'erreur': 'Trop de messages envoyés. Réessaie plus tard ou écris directement par mail.'})
 
+        # 1. Enregistrement dans l'appli, avec le code pour le Discord (aucune demande perdue même si le mail échoue)
+        try:
+            demande = admin144.enregistrer_demande({'nom': nom, 'email': email, 'discord': discord, 'type': typ,
+                                                    'pour_qui': pour_qui, 'delai': delai, 'budget': budget,
+                                                    'lien': lien, 'message': message})
+        except Exception as e:
+            sys.stderr.write('Erreur enregistrement : %r\n' % e)
+            demande = None
+        code = demande['code'] if demande else ''
+        invitation = self.cfg.get('DISCORD_INVITE', '')
+
+        # 2. Mail dans contact@144studio.fr
         msg = EmailMessage()
-        msg['Subject'] = 'Demande de devis — %s — %s' % (typ, nom)
+        msg['Subject'] = 'Demande de devis — %s — %s%s' % (typ, nom, ' — ' + code if code else '')
         msg['From'] = formataddr(('Site 144 Studio', self.cfg['SMTP_USER']))
         msg['To'] = self.cfg['MAIL_TO']
         msg['Reply-To'] = formataddr((nom, email))
         lignes = [('Nom', nom), ('Mail', email), ('Discord', discord), ('Projet', typ), ('Pour qui', pour_qui),
-                  ('Délai', delai), ('Budget', budget), ('Lien existant', lien)]
+                  ('Délai', delai), ('Budget', budget), ('Lien existant', lien), ('Code Discord', code)]
         infos = '\n'.join('%s : %s' % (k, v) for k, v in lignes if v)
         msg.set_content(
             'Nouvelle demande de devis depuis 144studio.fr\n\n%s\n\nProjet :\n%s\n\n'
-            '— Réponds directement à ce mail pour écrire à %s.\n' % (infos, message, nom))
+            '— Réponds directement à ce mail pour écrire à %s.%s\n' % (
+                infos, message, nom,
+                ("\n— S'il rejoint le Discord avec le code %s, ses salons privés seront créés automatiquement." % code) if code else ''))
 
-        # 1. Enregistrement dans l'appli (aucune demande perdue même si le mail échoue)
-        try:
-            enregistre = admin144.enregistrer_demande({'nom': nom, 'email': email, 'discord': discord, 'type': typ,
-                                                      'pour_qui': pour_qui, 'delai': delai, 'budget': budget,
-                                                      'lien': lien, 'message': message})
-        except Exception as e:
-            sys.stderr.write('Erreur enregistrement : %r\n' % e)
-            enregistre = None
+        # Accusé de réception au client, avec son code
+        recu = None
+        if code:
+            recu = EmailMessage()
+            recu['Subject'] = 'Ta demande de devis — 144 Studio'
+            recu['From'] = formataddr(('144 Studio', self.cfg['SMTP_USER']))
+            recu['To'] = formataddr((nom, email))
+            recu['Reply-To'] = self.cfg['MAIL_TO']
+            recu.set_content(
+                'Bonjour %s,\n\n'
+                'Merci, ta demande (%s) est bien arrivée. On te répond rapidement par mail.\n\n'
+                'Ton code pour le Discord : %s\n%s\n'
+                'Tu peux répondre directement à ce mail.\n\n'
+                '— 144 Studio\nhttps://144studio.fr\n' % (
+                    nom, typ, code,
+                    ('Rejoins le serveur (%s) : le bot te demandera ce code et ouvrira un salon privé pour ton projet.\n' % invitation)
+                    if invitation else 'Garde-le : il ouvrira un salon privé pour ton projet sur notre Discord.\n'))
 
-        # 2. Mail dans contact@144studio.fr
         mail_ok = True
         try:
             if os.environ.get('CONTACT_DRY_RUN'):
                 sys.stderr.write(msg.as_string() + '\n')
+                if recu:
+                    sys.stderr.write(recu.as_string() + '\n')
             else:
                 with smtp(self.cfg) as s:
                     s.send_message(msg)
+                    if recu:
+                        try:
+                            s.send_message(recu)
+                        except Exception as e:
+                            sys.stderr.write('Accusé de réception non envoyé : %r\n' % e)
         except Exception as e:
             sys.stderr.write('Erreur SMTP : %r\n' % e)
             mail_ok = False
-        if not mail_ok and not enregistre:
+        if not mail_ok and not demande:
             return self.repondre(502, {'ok': False, 'erreur': "L'envoi a échoué. Écris-nous directement par mail."})
 
         # 3. Notification sur le téléphone
         try:
-            admin144.notifier('Nouvelle demande de devis', '%s — %s' % (typ, nom), '/admin/#%s' % (enregistre or ''))
+            admin144.notifier('Nouvelle demande de devis', '%s — %s' % (typ, nom), '/admin/#%s' % (demande['id'] if demande else ''))
         except Exception as e:
             sys.stderr.write('Erreur notification : %r\n' % e)
 
         recents.append(maintenant)
         Contact.envois[ip] = recents
-        return self.repondre(200, {'ok': True})
+        return self.repondre(200, {'ok': True, 'code': code, 'discord': invitation})
 
 
 def main():

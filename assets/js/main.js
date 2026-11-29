@@ -36,7 +36,7 @@ document.querySelectorAll('[data-copy]').forEach(b => {
   // Google reCAPTCHA : la clé publique vient du serveur, le script Google
   // ne se charge qu'au moment où le visiteur commence à remplir le formulaire.
   let cleCaptcha = '', widget = null, captchaDemande = false;
-  fetch('/api/contact', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => { cleCaptcha = c.recaptcha || ''; }).catch(() => {});
+  fetch('/api/contact', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => { cleCaptcha = c.recaptcha || ''; montrerDiscord(c.discord); }).catch(() => {});
   window.onCaptcha144 = () => {
     document.getElementById('captchaBox').hidden = false;
     widget = grecaptcha.render('captcha', {
@@ -88,6 +88,13 @@ document.querySelectorAll('[data-copy]').forEach(b => {
       const res = await r.json().catch(() => ({}));
       if (!r.ok || !res.ok) throw new Error(res.erreur || "L'envoi a échoué.");
       document.getElementById('sentMail').textContent = d.email.trim();
+      if (res.code) {
+        document.getElementById('codeDevis').textContent = res.code;
+        document.getElementById('copyCode').dataset.copy = res.code;
+        document.getElementById('codeBox').hidden = false;
+        const lien = res.discord || CONFIG.discord;
+        if (lien) { const b = document.getElementById('btnDiscord'); b.href = lien; b.hidden = false; }
+      }
       form.hidden = true;
       const ok = document.getElementById('sent');
       ok.hidden = false; ok.focus();
@@ -101,11 +108,15 @@ document.querySelectorAll('[data-copy]').forEach(b => {
   });
 })();
 
-// Boutons Discord : visibles seulement si un lien est configuré
-if (CONFIG.discord) {
-  document.querySelectorAll('[data-discord]').forEach(a => {
-    a.href = CONFIG.discord; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false;
-  });
+// Boutons Discord : le lien d'invitation vient du serveur (ou de CONFIG.discord)
+function montrerDiscord(lien) {
+  if (!lien) return;
+  CONFIG.discord = lien;
+  document.querySelectorAll('[data-discord]').forEach(a => { a.href = lien; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false; });
+}
+if (CONFIG.discord) montrerDiscord(CONFIG.discord);
+else if (document.querySelector('[data-discord]') && !document.getElementById('devis')) {
+  fetch('/api/contact', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => montrerDiscord(c.discord)).catch(() => {});
 }
 
 // Intro « 144 Studio » : compteur 000 → 144, puis le rideau se lève

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://144studio.fr/contact.html">
 <meta property="og:image" content="https://144studio.fr/assets/img/og.png">
 <link rel="preload" href="assets/fonts/unbounded-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=202611291756">
+<link rel="stylesheet" href="assets/css/style.css?v=202611291813">
 </head>
 <body>
 
@@ -107,6 +107,12 @@
       <div class="sent-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
       <h2 class="h2">Demande envoyée</h2>
       <p>Merci ! On revient vers toi rapidement à l'adresse <b id="sentMail"></b>. Pense à regarder tes spams.</p>
+      <div class="code-box" id="codeBox" hidden>
+        <span class="label">// Ton code Discord</span>
+        <div class="code-ligne"><b id="codeDevis"></b><button class="copy" type="button" id="copyCode" data-copy="">Copier</button></div>
+        <p>Note-le : si tu rejoins notre Discord, le bot te le demandera et t'ouvrira un salon privé, texte et vocal, rien que pour ton projet. Tu le retrouves aussi dans le mail qu'on vient de t'envoyer.</p>
+        <a class="btn-devis" id="btnDiscord" href="#" target="_blank" rel="noopener" hidden><span class="bd-txt">Rejoindre le Discord</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
+      </div>
       <a class="btn btn-ghost" href="./">Retour à l'accueil</a>
     </div>
   </div>
@@ -123,6 +129,6 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=202611291756" defer></script>
+<script src="assets/js/main.js?v=202611291813" defer></script>
 </body>
 </html>

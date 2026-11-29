@@ -57,3 +57,13 @@ notes perso, et **notification à chaque nouvelle demande** (Web Push, sans serv
 - Activation, une fois : `bash /var/www/144studio/deploy/setup-admin.sh` (choisir le mot de passe).
 - Données : `/var/lib/144studio/` (demandes.json, sessions, abonnements, clé de notification). À sauvegarder.
 - iPhone : ouvrir le site dans Safari, Partager › « Sur l'écran d'accueil », puis activer les notifications depuis l'appli.
+
+## Discord 144 Studio et bot 144 Bot
+
+- Création / mise à jour du serveur : `python3 /var/www/144studio/deploy/discord_setup.py` (jeton du bot demandé).
+  Le script enregistre les réglages du bot dans `/etc/144studio-contact.env` et branche Discord sur `https://144studio.fr/api/discord`.
+- Chaque demande de devis reçoit un code (`144-XXXXX`) : affiché après l'envoi, dans le mail à contact@ et dans l'accusé de réception du client.
+- À l'arrivée sur Discord, le message de #bienvenue demande s'il y a déjà eu une demande :
+  Oui + code → salon texte et vocal privés (client + Studio) dans « Clients », rôle Client, résumé du devis ;
+  Non → rôle Membre (débloque Discussion) et renvoi vers #demande-de-devis.
+- Pas de processus permanent : les clics arrivent sur le service du formulaire (`deploy/discord144.py`), signatures vérifiées.

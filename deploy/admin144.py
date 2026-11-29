@@ -53,17 +53,52 @@ def vapid():
 
 # ---------- Demandes ----------
 
+ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # sans 0/O ni 1/I pour éviter les confusions
+
+
+def normaliser_code(code):
+    c = re.sub(r'[^A-Z0-9]', '', str(code or '').upper())
+    if c.startswith('144'):
+        c = c[3:]
+    return '144-' + c if len(c) == 5 else ''
+
+
 def enregistrer_demande(champs):
-    """Ajoute une demande et renvoie son identifiant (None si le stockage n'est pas actif)."""
+    """Ajoute une demande et la renvoie (avec son id et son code Discord). None si le stockage n'est pas actif."""
     if not actif():
         return None
     d = dict(champs)
-    d.update(id=secrets.token_hex(5), date=time.strftime('%Y-%m-%dT%H:%M:%S%z'), statut='nouveau', note='')
     with _verrou:
         liste = _lire('demandes.json', [])
+        codes = {x.get('code') for x in liste}
+        code = None
+        while not code or code in codes:
+            code = '144-' + ''.join(secrets.choice(ALPHABET_CODE) for _ in range(5))
+        d.update(id=secrets.token_hex(5), date=time.strftime('%Y-%m-%dT%H:%M:%S%z'), statut='nouveau', note='',
+                 code=code, discord=None)
         liste.insert(0, d)
         _ecrire('demandes.json', liste[:2000])
-    return d['id']
+    return d
+
+
+def trouver_par_code(code):
+    code = normaliser_code(code)
+    if not code or not actif():
+        return None
+    with _verrou:
+        return next((dict(x) for x in _lire('demandes.json', []) if x.get('code') == code), None)
+
+
+def lier_discord(id_demande, infos):
+    """Note sur la demande le membre Discord et ses salons privés."""
+    with _verrou:
+        liste = _lire('demandes.json', [])
+        for x in liste:
+            if x['id'] == id_demande:
+                x['discord'] = infos
+                if x.get('statut') == 'nouveau':
+                    x['statut'] = 'en cours'
+        _ecrire('demandes.json', liste)
 
 
 def notifier(titre, texte, url='/admin/'):

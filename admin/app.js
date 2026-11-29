@@ -54,7 +54,7 @@ function rendreListe() {
     <button class="carte" type="button" data-id="${esc(d.id)}">
       <span class="barre b-${cls(d.statut)}"></span>
       <span class="c-corps">
-        <span class="c-haut"><span class="c-type">${esc(d.type)}</span><span class="statut s-${cls(d.statut)}">${esc(d.statut)}</span></span>
+        <span class="c-haut"><span class="c-type">${esc(d.type)}</span><span class="statut s-${cls(d.statut)}">${esc(d.statut)}</span>${d.discord ? '<span class="statut" style="color:#8C9EFF">Discord</span>' : ''}</span>
         <span class="c-nom">${esc(d.nom)}</span><br>
         <span class="c-msg">${esc(d.message)}</span>
       </span>
@@ -77,7 +77,9 @@ function rendreDetail(id) {
   const sujet = encodeURIComponent('Votre demande de devis — 144 Studio');
   const corps = encodeURIComponent(`Bonjour ${d.nom},\n\nMerci pour ta demande (${d.type}).\n\n`);
   const infos = [['Mail', `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`], ['Discord', esc(d.discord)], ['Pour qui', esc(d.pour_qui)],
-    ['Délai', esc(d.delai)], ['Budget', esc(d.budget)], ['Lien', d.lien ? esc(d.lien) : ''], ['Reçue', esc(quand(d.date))]].filter(x => x[1]);
+    ['Délai', esc(d.delai)], ['Budget', esc(d.budget)], ['Lien', d.lien ? esc(d.lien) : ''], ['Reçue', esc(quand(d.date))],
+    ['Code Discord', d.code ? '<span class="mono" style="color:var(--accent)">' + esc(d.code) + '</span>' : ''],
+    ['Sur Discord', d.code ? (d.discord ? 'Oui · salon créé (' + esc(d.discord.pseudo || '') + ')' : 'Pas encore') : '']].filter(x => x[1]);
   $('detail').innerHTML = `
     <article class="d-carte">
       <div class="d-tete">

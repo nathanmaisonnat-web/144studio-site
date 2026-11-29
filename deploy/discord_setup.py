@@ -8,15 +8,18 @@ Le jeton du bot est demandé (rien ne s'affiche) et n'est enregistré nulle part
 Le script peut être relancé sans risque : il ne recrée pas ce qui existe déjà
 et ne poste pas deux fois les messages.
 """
-import base64, getpass, json, os, sys, time, urllib.error, urllib.request
+import base64, getpass, json, os, subprocess, sys, time, urllib.error, urllib.request
 
 API = os.environ.get('DISCORD_API', 'https://discord.com/api/v10')
 SITE = 'https://144studio.fr'
 VERT = 0xB8FF3B
+ENVF = os.environ.get('ENV_144_FILE', '/etc/144studio-contact.env')
+ENDPOINT = SITE + '/api/discord'
 ICONE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'admin', 'icons', 'icon-512.png')
 
 # Permissions Discord (bits)
 P = dict(KICK=1 << 1, BAN=1 << 2, ADMIN=1 << 3, MANAGE_CHANNELS=1 << 4, REACTIONS=1 << 6, VIEW=1 << 10, SEND=1 << 11,
+         HISTORY=1 << 16,
          MANAGE_MESSAGES=1 << 13, MENTION_EVERYONE=1 << 17, CONNECT=1 << 20, MUTE=1 << 22, MOVE=1 << 24,
          MANAGE_NICKNAMES=1 << 27, MANAGE_THREADS=1 << 34, PUBLIC_THREADS=1 << 35, PRIVATE_THREADS=1 << 36,
          SEND_IN_THREADS=1 << 38, MODERATE=1 << 40)
@@ -25,6 +28,13 @@ PERMS_STUDIO = (P['KICK'] | P['BAN'] | P['MANAGE_CHANNELS'] | P['MANAGE_MESSAGES
                 | P['MOVE'] | P['MANAGE_NICKNAMES'] | P['MANAGE_THREADS'] | P['MODERATE'])
 
 TOKEN = ''
+
+
+def lancer(cmd):
+    try:
+        subprocess.run(cmd, shell=isinstance(cmd, str), check=False)
+    except OSError:
+        pass
 
 
 def appel(methode, chemin, corps=None, essais=5):
@@ -106,6 +116,7 @@ def main():
 
     studio = role('Studio', VERT, PERMS_STUDIO)
     client = role('Client', 0x5EC8FF, 0)
+    membre = role('Membre', 0x8C93A0, 0, hoist=False)
     perms_tous = int(tous['permissions']) & ~P['MENTION_EVERYONE']
     if perms_tous != int(tous['permissions']):
         appel('PATCH', '/guilds/%s/roles/%s' % (gid, gid), {'permissions': str(perms_tous)})
@@ -149,11 +160,18 @@ def main():
     annonces = salon('annonces', 0, cat_infos['id'], 'Nouveautés et nouvelles réalisations.')
     realisations = salon('réalisations', 0, cat_infos['id'], 'Sites et bots livrés.')
 
-    cat_disc = salon('Discussion', 4)
-    salon('discussion', 0, cat_disc['id'], 'Questions, idées, retours. Pas de pub sans accord.')
+    # Discussion : visible seulement après avoir répondu à la question de #bienvenue (rôle Membre ou Client)
+    verrou = [ow(gid, deny=P['VIEW']), ow(membre['id'], allow=P['VIEW']), ow(client['id'], allow=P['VIEW']),
+              ow(studio['id'], allow=P['VIEW'] | P['SEND'] | P['CONNECT'])]
+    vocal_rdv = [ow(gid, deny=P['VIEW'] | P['CONNECT']), ow(membre['id'], allow=P['VIEW']),
+                 ow(client['id'], allow=P['VIEW'] | P['CONNECT']), ow(studio['id'], allow=P['VIEW'] | P['CONNECT'])]
+    cat_disc = salon('Discussion', 4, overwrites=verrou)
+    disc = salon('discussion', 0, cat_disc['id'], 'Questions, idées, retours. Pas de pub sans accord.')
     devis = salon('demande-de-devis', 0, cat_disc['id'], 'Décris ton projet en deux lignes, on te recontacte en privé.')
-    salon('Rendez-vous', 2, cat_disc['id'], overwrites=[ow(gid, deny=P['CONNECT']), ow(client['id'], allow=P['CONNECT']),
-                                                       ow(studio['id'], allow=P['CONNECT'])])
+    rdv = salon('Rendez-vous', 2, cat_disc['id'], overwrites=vocal_rdv)
+    for c, droits in ((cat_disc, verrou), (disc, verrou), (devis, verrou), (rdv, vocal_rdv)):
+        appel('PATCH', '/channels/%s' % c['id'], {'permission_overwrites': droits})
+    print('  Discussion débloquée après la question d\'accueil')
 
     cat_clients = salon('Clients', 4, overwrites=prive)
     mode = salon('mode-d-emploi', 0, cat_clients['id'], 'Visible par le Studio uniquement.')
@@ -185,6 +203,19 @@ def main():
             '**Sur ce serveur**\nRespect, pas de pub sans accord, pas de spam. '
             'Les détails de ton projet se règlent en privé.' % devis['id'])}],
         'components': boutons(('Le site', SITE), ('Demander un devis', SITE + '/contact.html'))}, 'bienvenue')
+
+    deja = appel('GET', '/channels/%s/messages?limit=30' % bienvenue['id']) or []
+    if any('devis_oui' in json.dumps(m.get('components', [])) for m in deja):
+        print('  déjà rempli : question d\'accueil')
+    else:
+        appel('POST', '/channels/%s/messages' % bienvenue['id'], {
+            'content': ("**Avant de commencer : as-tu déjà fait une demande de devis sur 144studio.fr ?**\n"
+                        "Oui : donne ton code, je t'ouvre un salon texte et vocal privé avec le Studio.\n"
+                        "Non : le serveur se débloque et je te montre où décrire ton projet."),
+            'components': [{'type': 1, 'components': [
+                {'type': 2, 'style': 1, 'label': "Oui, j'ai un code", 'custom_id': 'devis_oui'},
+                {'type': 2, 'style': 2, 'label': 'Non, pas encore', 'custom_id': 'devis_non'}]}]})
+        print('  posté dans #bienvenue : question avec boutons Oui / Non')
 
     poster(annonces, {'content': '144studio.fr est en ligne : offres, réalisations et formulaire de devis.\n' + SITE}, 'annonces')
 
@@ -229,8 +260,44 @@ def main():
 
     # --- Lien d'invitation permanent ---
     inv = appel('POST', '/channels/%s/invites' % bienvenue['id'], {'max_age': 0, 'max_uses': 0, 'unique': False})
-    print('\nTerminé. Lien d\'invitation permanent : https://discord.gg/%s' % inv['code'])
+    invitation = 'https://discord.gg/%s' % inv['code']
 
+    # --- Branchement du bot sur 144studio.fr ---
+    etape('Branchement du bot sur 144studio.fr')
+    appli = appel('GET', '/applications/@me')
+    reglages_bot = {'DISCORD_TOKEN': TOKEN, 'DISCORD_APP_ID': appli['id'], 'DISCORD_PUBLIC_KEY': appli['verify_key'],
+                    'DISCORD_GUILD_ID': gid, 'DISCORD_CAT_CLIENTS': cat_clients['id'], 'DISCORD_ROLE_STUDIO': studio['id'],
+                    'DISCORD_ROLE_CLIENT': client['id'], 'DISCORD_ROLE_MEMBRE': membre['id'],
+                    'DISCORD_SALON_DEVIS': devis['id'], 'DISCORD_INVITE': invitation}
+    if os.geteuid() == 0 and os.path.exists(ENVF):
+        try:
+            import cryptography  # noqa: F401  (vérification des clics Discord)
+        except ImportError:
+            print('  installation de python3-cryptography…')
+            lancer(['apt-get', 'install', '-y', '-q', 'python3-cryptography'])
+        with open(ENVF, encoding='utf-8') as f:
+            lignes = [l for l in f.read().splitlines() if not l.startswith('DISCORD_')]
+        lignes += ['%s=%s' % kv for kv in reglages_bot.items()]
+        tmp = ENVF + '.tmp'
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lignes) + '\n')
+        os.replace(tmp, ENVF)
+        lancer(['systemctl', 'restart', '144studio-contact'])
+        lancer('nginx -t -q && systemctl reload nginx')
+        print('  réglages du bot enregistrés sur le serveur, service redémarré')
+        time.sleep(3)
+        try:
+            appel('PATCH', '/applications/@me', {'interactions_endpoint_url': ENDPOINT})
+            print('  Discord envoie maintenant les clics à %s' % ENDPOINT)
+        except RuntimeError as e:
+            print("  Discord n'a pas pu valider l'adresse (%s)." % e)
+            print('  Portail développeur › ton appli › General Information › Interactions Endpoint URL : %s' % ENDPOINT)
+    else:
+        print('  (lancé hors du VPS : relance ce script sur le serveur pour activer les boutons du bot)')
+
+    print('\nTerminé. Lien d\'invitation permanent : %s' % invitation)
+    print('Le site affiche maintenant les boutons « Rejoindre le Discord » avec ce lien.')
 
 if __name__ == '__main__':
     try:
