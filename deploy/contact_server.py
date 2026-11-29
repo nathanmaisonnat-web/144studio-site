@@ -26,7 +26,8 @@ HOTES = {'144studio.fr', 'www.144studio.fr'}
 
 def verifier_captcha(secret, jeton, ip):
     """Vérifie la case reCAPTCHA auprès de Google. Renvoie True si c'est un humain."""
-    if not jeton or len(jeton) > 4000:
+    if not jeton or len(jeton) > 12000:
+        sys.stderr.write('reCAPTCHA refusé : jeton %s (%d caractères)\n' % ('vide' if not jeton else 'trop long', len(jeton)))
         return False
     if os.environ.get('CONTACT_DRY_RUN'):
         return jeton == 'test-ok'
