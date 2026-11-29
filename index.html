@@ -17,8 +17,8 @@
 <meta property="og:image" content="https://144studio.fr/assets/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/unbounded-var.woff2" as="font" type="font/woff2" crossorigin>
-<script src="assets/js/intro.js?v=202611291727"></script>
-<link rel="stylesheet" href="assets/css/style.css?v=202611291727">
+<script src="assets/js/intro.js?v=202611291756"></script>
+<link rel="stylesheet" href="assets/css/style.css?v=202611291756">
 </head>
 <body>
 
@@ -60,27 +60,28 @@
         <span class="trust">Devis gratuit · Réponse rapide · Suivi sur Discord</span>
       </div>
 
-      <div class="hero-demo viseur" aria-label="Exemple : un bot Discord qui valide une inscription à une course" role="img">
+      <div class="hero-demo viseur">
         <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
-        <div class="msg" aria-hidden="true">
-          <div class="msg-avatar">144</div>
-          <div class="msg-body">
-            <div class="msg-head"><strong>144 Bot</strong><span class="tag-bot">BOT</span><span class="msg-time">Aujourd'hui à 20:58</span></div>
+        <div class="msg" id="demoCarte" role="img" aria-label="Exemple de bot Discord : inscription à une course validée">
+          <div class="msg-avatar" aria-hidden="true">144</div>
+          <div class="msg-body" aria-hidden="true">
+            <div class="msg-head"><strong>144 Bot</strong><span class="tag-bot">BOT</span><span class="msg-time" id="demoHeure">Aujourd'hui à 20:58</span></div>
             <div class="typing" id="demoTyping" hidden><span class="dots"><i></i><i></i><i></i></span>144 Bot est en train d'écrire…</div>
             <div class="msg-content" id="demoMsg">
-              <p>Inscription validée pour <b>Team Alpha</b>. Rôle « Pilote » attribué, rendez-vous dans #line-up.</p>
+              <p id="demoTexte">Inscription validée pour <b>Team Alpha</b>. Rôle « Pilote » attribué, rendez-vous dans #line-up.</p>
               <div class="embed">
-                <span class="embed-title">Course du vendredi · 21:00</span>
+                <span class="embed-title" id="demoTitre">Course du vendredi · 21:00</span>
                 <div class="embed-grid">
-                  <div><span>Inscrits</span><b id="demoCount">18 / 24</b></div>
-                  <div><span>Catégorie</span><b>GT3</b></div>
+                  <div><span id="demoL1">Inscrits</span><b id="demoV1">18 / 24</b></div>
+                  <div><span id="demoL2">Catégorie</span><b id="demoV2">GT3</b></div>
                 </div>
-                <div class="joined" id="demoJoined"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Nouveau pilote inscrit</div>
-                <div class="embed-btns"><span class="on">S'inscrire</span><span class="off">Se désinscrire</span></div>
+                <div class="joined" id="demoJoined"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span id="demoOk">Nouveau pilote inscrit</span></div>
+                <div class="embed-btns"><span class="on" id="demoB1">S'inscrire</span><span class="off" id="demoB2">Se désinscrire</span></div>
               </div>
             </div>
           </div>
         </div>
+        <div class="demo-tabs" id="demoTabs" role="group" aria-label="Exemples de bots" hidden></div>
       </div>
     </div>
   </section>
@@ -146,6 +147,10 @@
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tickets et support</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Annonces et rappels</li>
           </ul>
+          <div class="plus">
+            <b>Ça, c'est le minimum. Le reste est 100 % sur mesure.</b>
+            <p>Classements, stats, modération, mini-jeux, convocations, liaison avec ton site ou ta chaîne Twitch… Si ça se fait sur Discord, on le code.</p>
+          </div>
           <div class="sep"></div>
           <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
           <a class="btn-devis alt full" href="contact.html?type=Bot%20Discord"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
@@ -233,6 +238,6 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=202611291727" defer></script>
+<script src="assets/js/main.js?v=202611291756" defer></script>
 </body>
 </html>

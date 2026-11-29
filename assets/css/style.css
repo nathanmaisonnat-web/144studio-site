@@ -329,3 +329,15 @@ html.intro-done body { overflow: auto; }
 @keyframes introOut { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
 html.intro-on .intro { clip-path: inset(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { html.intro-on .intro { display: none; } html.intro-on body { overflow: auto; } }
+
+/* Démo du bot : onglets d'exemples */
+.demo-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; }
+.demo-tabs button { min-height: 36px; padding: 0 10px; background: transparent; border: 1px solid var(--acier); color: var(--gris); font: 500 11px var(--mono); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: color .2s, border-color .2s; }
+.demo-tabs button:hover { color: var(--blanc); border-color: var(--acier-2); }
+.demo-tabs button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.embed-grid b.down { color: var(--gris); }
+/* Carte bot : « le minimum, pas la limite » */
+.offre .plus { padding-top: 2px; }
+.offre .plus b::before { content: '+ '; color: var(--accent); }
+.offre .plus b { display: block; font-family: var(--titre); font-weight: 600; font-size: 15px; line-height: 1.35; }
+.offre .plus p { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--gris); }

@@ -135,28 +135,80 @@ if (CONFIG.discord) {
 const y = document.getElementById('year');
 if (y) y.textContent = new Date().getFullYear();
 
-// Démo du bot dans le haut de page : écrit… → message → nouveau pilote inscrit
+// Démo du bot dans le haut de page : plusieurs exemples qui s'enchaînent
 (function demo() {
-  const typing = document.getElementById('demoTyping');
-  const msg = document.getElementById('demoMsg');
-  const count = document.getElementById('demoCount');
-  const joined = document.getElementById('demoJoined');
-  if (!typing || !msg || reduceMotion) return;
-  let phase = 0;
-  const step = () => {
-    if (phase === 0) { typing.hidden = false; msg.hidden = true; }
-    if (phase === 1) {
-      typing.hidden = true; msg.hidden = false; msg.classList.remove('fade-in'); void msg.offsetWidth; msg.classList.add('fade-in');
-      count.textContent = '17 / 24'; count.classList.remove('up'); joined.hidden = true;
-    }
-    if (phase === 2) {
-      count.textContent = '18 / 24'; count.classList.add('up');
-      joined.hidden = false; joined.classList.remove('fade-in'); void joined.offsetWidth; joined.classList.add('fade-in');
-    }
-    phase = (phase + 1) % 4;
+  const $ = id => document.getElementById(id);
+  const carte = $('demoCarte'), tabs = $('demoTabs');
+  if (!carte || !tabs) return;
+  // t : texte du message, les morceaux entre * * sont en gras
+  const EX = [
+    { nom: 'Inscriptions', heure: '20:58', t: 'Inscription validée pour *Team Alpha*. Rôle « Pilote » attribué, rendez-vous dans #line-up.',
+      titre: 'Course du vendredi · 21:00', l1: 'Inscrits', v1: ['17 / 24', '18 / 24'], l2: 'Catégorie', v2: 'GT3', ok: 'Nouveau pilote inscrit', b: ["S'inscrire", 'Se désinscrire'],
+      aria: 'inscription à une course validée' },
+    { nom: 'Tickets', heure: '14:12', t: 'Ticket *#0142* ouvert par *Lucas* : « Je n\'ai pas reçu mon rôle ». Un membre du staff arrive.',
+      titre: 'Support · Rôles', l1: 'Statut', v1: ['En attente', 'Pris en charge'], l2: 'Priorité', v2: 'Normale', ok: 'Ticket pris en charge par un modérateur', b: ['Fermer le ticket', 'Ajouter un membre'],
+      aria: 'ticket de support ouvert puis pris en charge' },
+    { nom: 'Matchs', heure: '18:30', t: 'Rappel : match de ligue *ce soir à 20:30* contre *Nova Esport*. Confirme ta présence.',
+      titre: 'Ligue · Saison 3 · Journée 7', l1: 'Présents', v1: ['4 / 5', '5 / 5'], l2: 'Vocal', v2: '#match-1', ok: "Tout le monde a confirmé, l'équipe est complète", b: ['Je suis là', 'Absent'],
+      aria: 'rappel de match avec confirmation de présence' },
+    { nom: 'Bienvenue', heure: '09:41', t: 'Bienvenue *Emma* sur le serveur ! Choisis tes jeux pour débloquer les salons.',
+      titre: 'Choisis tes rôles', l1: 'Membres', v1: ['1 247', '1 248'], l2: 'Rôles', v2: 'Valorant, LoL', ok: 'Rôles ajoutés à Emma', b: ['Valorant', 'League of Legends'],
+      aria: 'message de bienvenue avec choix des rôles' },
+    { nom: 'Clubs', heure: '19:05', t: 'Convocation *Seniors A* : match samedi *15:00* au gymnase. Réponds avant jeudi.',
+      titre: 'Championnat régional · J12', l1: 'Disponibles', v1: ['9 / 12', '10 / 12'], l2: 'Covoiturage', v2: '3 places', ok: 'Thomas a confirmé sa présence', b: ['Disponible', 'Indisponible'],
+      aria: 'convocation de match pour un club sportif' },
+    { nom: 'Classements', heure: '23:02', t: 'Classement mis à jour après la course. *Team Alpha* passe en tête !',
+      titre: 'Championnat · Top équipe', l1: 'Points', v1: ['128 pts', '146 pts'], l2: 'Rang', v2: '1er / 14', ok: '+18 points cette semaine', b: ['Voir le classement', 'Mes stats'],
+      aria: 'classement mis à jour automatiquement' }
+  ];
+  tabs.innerHTML = EX.map((e, k) => '<button type="button" data-ex="' + k + '">' + e.nom + '</button>').join('');
+  tabs.hidden = false;
+
+  const remplir = (el, t) => {
+    el.textContent = '';
+    t.split('*').forEach((morceau, k) => {
+      if (!morceau) return;
+      if (k % 2) { const b = document.createElement('b'); b.textContent = morceau; el.appendChild(b); }
+      else el.appendChild(document.createTextNode(morceau));
+    });
   };
-  step();
-  setInterval(() => { if (!document.hidden) step(); }, 1600);
+  const anim = el => { el.classList.remove('fade-in'); void el.offsetWidth; el.classList.add('fade-in'); };
+  let ex = 0, phase = 0, visible = true, timer = null;
+
+  const afficher = (final) => {
+    const e = EX[ex];
+    [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === ex ? 'true' : 'false'));
+    carte.setAttribute('aria-label', 'Exemple de bot Discord : ' + e.aria);
+    $('demoHeure').textContent = "Aujourd'hui à " + e.heure;
+    remplir($('demoTexte'), e.t);
+    $('demoTitre').textContent = e.titre;
+    $('demoL1').textContent = e.l1; $('demoL2').textContent = e.l2; $('demoV2').textContent = e.v2;
+    $('demoV1').textContent = final ? e.v1[1] : e.v1[0];
+    $('demoV1').classList.toggle('up', !!final);
+    $('demoOk').textContent = e.ok; $('demoJoined').hidden = !final;
+    $('demoB1').textContent = e.b[0]; $('demoB2').textContent = e.b[1];
+  };
+
+  const etape = () => {
+    if (phase === 0) { $('demoTyping').hidden = false; $('demoMsg').hidden = true; [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === ex ? 'true' : 'false')); }
+    if (phase === 1) { afficher(false); $('demoTyping').hidden = true; $('demoMsg').hidden = false; anim($('demoMsg')); }
+    if (phase === 2) { $('demoV1').textContent = EX[ex].v1[1]; $('demoV1').classList.add('up'); $('demoJoined').hidden = false; anim($('demoJoined')); }
+    phase++;
+    if (phase > 4) { phase = 0; ex = (ex + 1) % EX.length; }
+  };
+  const lancer = () => { clearInterval(timer); if (!reduceMotion) timer = setInterval(() => { if (visible && !document.hidden) etape(); }, 1400); };
+
+  tabs.addEventListener('click', e => {
+    const b = e.target.closest('[data-ex]');
+    if (!b) return;
+    ex = +b.dataset.ex;
+    if (reduceMotion) { afficher(true); return; }
+    phase = 0; etape(); lancer();
+  });
+  if ('IntersectionObserver' in window) new IntersectionObserver(en => { visible = en[0].isIntersecting; }, { threshold: .2 }).observe(carte);
+
+  afficher(true);
+  if (!reduceMotion) { ex = 1; phase = 0; setTimeout(() => { etape(); lancer(); }, 3500); }
 })();
 
 // Carrousels des réalisations
