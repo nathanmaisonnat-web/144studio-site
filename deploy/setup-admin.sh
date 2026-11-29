@@ -14,10 +14,10 @@ echo "== 1/4 Bibliothèque pour les notifications"
 python3 -c 'import cryptography' 2>/dev/null || { apt-get update -q && apt-get install -y python3-cryptography; }
 
 echo "== 2/4 Mot de passe de l'appli"
-read -rsp "Choisis un mot de passe pour 144 Devis (12 caractères minimum, rien ne s'affiche) : " P1; echo
+read -rsp "Choisis un mot de passe pour 144 Devis (10 caractères minimum, rien ne s'affiche) : " P1; echo
 read -rsp "Retape-le : " P2; echo
 if [ "$P1" != "$P2" ]; then echo "Les deux mots de passe sont différents. Relance le script."; exit 1; fi
-if [ "${#P1}" -lt 12 ]; then echo "Trop court : 12 caractères minimum. Relance le script."; exit 1; fi
+if [ "${#P1}" -lt 10 ]; then echo "Trop court : 10 caractères minimum. Relance le script."; exit 1; fi
 HASH=$(printf '%s' "$P1" | python3 -c "import sys; sys.path.insert(0, '$DIR/deploy'); import admin144; print(admin144.empreinte_mot_de_passe(sys.stdin.read()))")
 unset P1 P2
 TMP=$(mktemp)
