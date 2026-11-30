@@ -211,6 +211,62 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     }
   }
 
+  // ---------- message d'accueil sur le Discord de Corentin ----------
+  // Un message permanent avec deux boutons : « J'ai déjà un code de devis » (fenêtre pour coller ACC-XXXXX → ticket)
+  // et « Faire mon devis » (page devis du site). Salon : AEROCC_ACCUEIL_ID, sinon un salon « bienvenue / accueil / welcome »,
+  // sinon le salon des messages d'arrivée de Discord, sinon le bot crée « 👋┃bienvenue » (lecture seule). AEROCC_ACCUEIL=off pour couper.
+  // Remis en place au démarrage s'il a été supprimé ; mis à jour si son texte change (ACCUEIL_V).
+  const ACCUEIL_V = 1;
+  function messageAccueil() {
+    return {
+      embeds: [{
+        color: ROSE, title: '👋 Bienvenue chez Designed by C',
+        description: [
+          'Tu veux une livrée sur mesure pour **Le Mans Ultimate** ? Tout se passe en deux étapes :',
+          '**📝 Pas encore de demande ?**\nClique sur « Faire mon devis » : choisis tes voitures et décris ton idée sur le site. Tu reçois aussitôt ton **code de devis** (ACC-XXXXX).',
+          '**🎟️ Tu as déjà ton code ?**\nClique sur « J\'ai déjà un code de devis » et colle-le (ou tape `/commande ACC-XXXXX`). Un **salon privé** s\'ouvre entre toi et Corentin, avec ta demande.',
+        ].join('\n\n'),
+        footer: { text: 'Designed by C · designedbyc.fr' },
+      }],
+      components: [{ type: 1, components: [
+        { type: 2, style: 1, label: 'J\'ai déjà un code de devis', emoji: { name: '🎟️' }, custom_id: 'acccode' },
+        { type: 2, style: 5, label: 'Faire mon devis', emoji: { name: '📝' }, url: `${SITE}/contact` },
+      ] }],
+      allowed_mentions: { parse: [] },
+    };
+  }
+  const fenetreCode = () => ({
+    type: 9, data: { custom_id: 'acccodeok', title: 'Récupérer mon devis', components: [{ type: 1, components: [
+      { type: 4, custom_id: 'code', label: 'Ton code de devis (reçu sur le site)', style: 1, placeholder: 'ACC-XXXXX', min_length: 5, max_length: 20, required: true },
+    ] }] },
+  });
+  async function installerAccueil() {
+    if (/^(off|non|0)$/i.test(env.AEROCC_ACCUEIL || '') || !discordOk()) return;
+    const g = serveurTickets(); if (!g) return;
+    const d = db(), a = d.accueil;
+    if (a && a.guild === g) { // déjà posté : encore là ? à jour ?
+      const ok = await bot.rest('GET', `/channels/${a.salon}/messages/${a.message}`).then(() => true, () => false);
+      if (ok) {
+        if (a.v !== ACCUEIL_V) { await bot.rest('PATCH', `/channels/${a.salon}/messages/${a.message}`, messageAccueil()); a.v = ACCUEIL_V; save(); }
+        return;
+      }
+    }
+    let salon = env.AEROCC_ACCUEIL_ID;
+    if (!salon) {
+      const salons = await bot.rest('GET', `/guilds/${g}/channels`);
+      const s = salons.filter(x => x.type === 0 && /bienvenue|accueil|welcome/.test(sansAccent(x.name))).sort((x, y) => x.position - y.position)[0];
+      salon = s ? s.id : (await guilde(g)).system_channel_id;
+      if (!salon) salon = (await bot.rest('POST', `/guilds/${g}/channels`, {
+        name: '👋┃bienvenue', type: 0, position: 0, topic: 'Commander une livrée Designed by C',
+        permission_overwrites: [{ id: g, type: 0, allow: bits(P.VIEW, P.HISTORY), deny: bits(P.SEND) }, { id: bot.user.id, type: 1, allow: bits(P.VIEW, P.SEND, P.EMBED, P.HISTORY), deny: '0' }],
+      }, { raison: 'Accueil Aero CC Design' })).id;
+    }
+    const m = await bot.rest('POST', `/channels/${salon}/messages`, messageAccueil());
+    await bot.rest('PUT', `/channels/${salon}/pins/${m.id}`).catch(() => {}); // épinglé si le bot en a le droit
+    d.accueil = { guild: g, salon, message: m.id, v: ACCUEIL_V }; save();
+    console.log(`[Aero CC] message d'accueil posté dans le salon ${salon}`);
+  }
+
   // ---------- formulaire du site (public) ----------
   const envois = new Map(); // adresse IP → horodatages des envois de la dernière heure
   async function commande(req, res) {
@@ -254,11 +310,12 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   }
 
   // ---------- Discord : /commande et bouton de fermeture ----------
-  function ticket(i) {
+  // /commande ACC-XXXXX, ou le code collé dans la fenêtre du bouton « J'ai déjà un code » (codeSaisi)
+  function ticket(i, codeSaisi) {
     const g = serveurTickets();
     if (!i.guild_id || i.guild_id !== g) return eph('Cette commande ne fonctionne pas sur ce serveur.');
     const opt = (i.data.options || []).find(o => o.name === 'code');
-    const code = lireCode(opt && opt.value);
+    const code = lireCode(codeSaisi !== undefined ? codeSaisi : opt && opt.value);
     purge();
     const c = code && db().commandes[code];
     const uid = i.member.user.id;
@@ -554,11 +611,18 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       if (i.type === 3) {
         const [k, code] = String((i.data && i.data.custom_id) || '').split(':');
         if (k === 'acclose' || k === 'accloseok') return fermer(i, k === 'accloseok', code);
+        if (k === 'acccode') return fenetreCode();
+      }
+      if (i.type === 5 && i.data && i.data.custom_id === 'acccodeok') { // code collé dans la fenêtre
+        const champ = (i.data.components || []).flatMap(r => r.components || []).find(c => c.custom_id === 'code');
+        return ticket(i, (champ && champ.value) || '');
       }
       return null;
     },
     pret() {
       bot.on('salonSupprime', d => salonSupprime(d.id));
+      bot.on('serveurAjoute', () => installerAccueil().catch(err => console.error('[Aero CC] accueil :', err.message)));
+      installerAccueil().catch(err => console.error('[Aero CC] accueil :', err.message));
       setInterval(() => verifierTickets().catch(() => {}), 10 * 60e3).unref();
       if (!serveurTickets()) console.error(`[Aero CC] ${dedie ? 'le bot Aero CC Design n’est encore sur aucun serveur : invite-le sur celui de Corentin' : 'AEROCC_GUILD_ID manquant (serveur des tickets)'}.`);
       else console.log(`[Aero CC] tickets sur le serveur ${serveurTickets()}`);

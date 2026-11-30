@@ -41,8 +41,13 @@ Données : `/var/lib/144studio-bots/` (`aerocc.json`, `aerocc-contenu.json`, `ae
 | `OWNER_DISCORD_ID` / `OWNER_USERNAME` | propriétaire (par défaut `arcadia7736`) |
 | `AEROCC_DESIGNERS` | qui reçoit les tickets (identifiants, noms ou rôles) ; par défaut le propriétaire du serveur de Corentin |
 | `AEROCC_GUILD_ID`, `AEROCC_CATEGORY_ID`, `AEROCC_INVITE` | serveur et catégorie des tickets, lien Discord affiché sur le site |
+| `AEROCC_ACCUEIL_ID` | salon du message d'accueil ; sinon un salon « bienvenue / accueil / welcome », sinon le salon des arrivées de Discord, sinon le bot crée `👋┃bienvenue`. `AEROCC_ACCUEIL=off` pour couper |
 | `AEROCC_ANNONCES_ID` | salon où annoncer les nouvelles livrées ; sinon un salon dont le nom contient « livrée », sinon le bot crée `🎨┃nouvelles-livrées` (lecture seule). `AEROCC_ANNONCES=off` pour couper |
 | `HZ_STATUT`, `AEROCC_STATUT` | statut affiché sous le nom des bots |
+
+**Accueil sur le Discord de Corentin** : le bot poste (et épingle) un message permanent avec deux boutons :
+« J'ai déjà un code de devis » (une fenêtre où coller `ACC-XXXXX` → salon privé, comme `/commande`) et « Faire mon devis »
+(page devis du site, qui donne le code). Remis en place au démarrage s'il a été supprimé.
 
 **Annonce des livrées** : quand Corentin enregistre une nouvelle livrée **avec photo** dans son panel, le bot Aero CC Design
 la publie sur son Discord (photo, équipe, voiture, numéro, boutons « Voir sur le site » et « Commander la mienne »).

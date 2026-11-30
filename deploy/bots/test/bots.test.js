@@ -105,7 +105,7 @@ test.before(async () => {
 test.after(() => { proc && proc.kill(); fauxDiscord.close(); });
 
 test('commande /commande installée seulement sur le serveur de Corentin, par le bot Aero CC Design', () => {
-  const puts = journal.filter(j => j.methode === 'PUT');
+  const puts = journal.filter(j => j.methode === 'PUT' && j.chemin.endsWith('/commands'));
   assert.strictEqual(puts.length, 1);
   assert.strictEqual(puts[0].app, 'Aero CC Design');
   assert.strictEqual(puts[0].chemin, `/applications/${ACC.id}/guilds/${GUILD}/commands`);
@@ -163,6 +163,29 @@ test('/commande ouvre un salon privé client + Corentin', async () => {
 });
 
 let cookie;
+test('accueil Discord : message avec « J’ai déjà un code » et « Faire mon devis », code collé dans la fenêtre', async () => {
+  // posté au démarrage dans le salon des arrivées (pas de salon « bienvenue » sur le faux serveur)
+  const acc = await attendre(() => journal.find(x => x.methode === 'POST' && x.chemin === '/channels/500000000000000001/messages' && x.corps?.components?.[0]?.components?.[0]?.custom_id === 'acccode'));
+  assert.strictEqual(acc.app, 'Aero CC Design');
+  const boutons = acc.corps.components[0].components;
+  assert.strictEqual(boutons[1].url, 'https://designedbyc.fr/contact');
+  // bouton → fenêtre pour coller le code
+  const f = await (await interaction(ACC, '/api/aerocc/discord', { type: 3, token: 'a1', guild_id: GUILD, member: membre(CLIENT, 'client1'), data: { custom_id: 'acccode' } })).json();
+  assert.strictEqual(f.type, 9);
+  assert.strictEqual(f.data.custom_id, 'acccodeok');
+  const fenetre = (token, valeur, qui = CLIENT) => interaction(ACC, '/api/aerocc/discord', { type: 5, token, guild_id: GUILD, member: membre(qui, 'client2'),
+    data: { custom_id: 'acccodeok', components: [{ type: 1, components: [{ type: 4, custom_id: 'code', value: valeur }] }] } }).then(r => r.json());
+  assert.match((await fenetre('a2', 'ACC-ZZZZZ')).data.content, /inconnu ou expiré/);
+  // un nouveau devis, puis son code collé dans la fenêtre → salon privé
+  const j = await (await appel('/api/aerocc/commande', { methode: 'POST', corps: { nom: 'Client Deux', email: 'd@ex.fr', sujet: 'commande', voitures: [{ nom: 'BMW M4 GT3', qte: 1 }], message: 'Idée 2' } })).json();
+  const CLIENT2 = '300000000000000004';
+  assert.deepStrictEqual(await fenetre('a3', ` ${j.code.toLowerCase()} `, CLIENT2), { type: 5, data: { flags: 64 } });
+  const suite = await attendre(() => journal.find(x => x.chemin === `/webhooks/${ACC.id}/a3/messages/@original`));
+  assert.match(suite.corps.content, /✅ Ton ticket est ouvert : <#\d+>/);
+  const ch = [...salons.values()].find(s => s.name === `🎨┃${j.code.toLowerCase()}-client2`);
+  assert.ok(ch && ch.permission_overwrites.some(o => o.id === CLIENT2), 'salon privé du client');
+});
+
 test('panel : connexion Discord avec l’application Aero CC Design', async () => {
   const r1 = await appel('/api/aerocc/admin/discord');
   assert.strictEqual(r1.status, 302);
@@ -195,7 +218,7 @@ test('panel : la session reprise d’EDS Bot reste valable', async () => {
 test('panel : demandes, réponse dans le ticket, contenu et photos', async () => {
   const C = { Cookie: `acc_admin=${cookie}` };
   const { demandes } = await (await appel('/api/aerocc/admin/demandes', { entetes: C })).json();
-  assert.deepStrictEqual(demandes.map(d => d.code).sort(), ['ACC-AAAAA', code].sort());
+  for (const c of ['ACC-AAAAA', code]) assert.ok(demandes.some(d => d.code === c), c);
   const d = demandes.find(x => x.code === code);
   assert.strictEqual(d.ticket, `https://discord.com/channels/${GUILD}/${global.TICKET}`);
   const rep = await (await appel('/api/aerocc/admin/repondre', { methode: 'POST', entetes: C, corps: { code, texte: 'Voici le devis', prix: 90, via: 'discord' } })).json();
