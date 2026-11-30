@@ -43,6 +43,10 @@ Données : `/var/lib/144studio-bots/` (`aerocc.json`, `aerocc-contenu.json`, `ae
 | `AEROCC_GUILD_ID`, `AEROCC_CATEGORY_ID`, `AEROCC_INVITE` | serveur et catégorie des tickets, lien Discord affiché sur le site |
 | `HZ_STATUT`, `AEROCC_STATUT` | statut affiché sous le nom des bots |
 
+Logos d'équipes envoyés depuis le panel (PNG) : servis **sans leurs marges vides** (transparentes ou fond uni), pour qu'ils aient
+tous la même taille sur le site. Calculé une fois, gardé dans `aerocc-logos-rognes/` ; l'original n'est pas modifié.
+Le contenu public ajoute `?logo=1` à ces logos pour que les navigateurs reprennent la version recadrée.
+
 Les prix des livrées sont à deux endroits : `TARIFS` dans `sites/aerocc.js` et dans `livrees.js` du dépôt aerocc-site.
 
 ## 144Hz pour un nouveau site
@@ -59,4 +63,4 @@ Les prix des livrées sont à deux endroits : `TARIFS` dans `sites/aerocc.js` et
 
 ## Tests
 
-`node --test deploy/bots/test/` (faux Discord en local, aucune connexion réelle).
+`node --test deploy/bots/test/*.test.js` (faux Discord en local, aucune connexion réelle).

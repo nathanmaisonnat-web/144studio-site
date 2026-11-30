@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 const { Fichier } = require('../lib/store');
 const { P, bits, aLaPermission, API } = require('../lib/discord');
 const web = require('../lib/web');
+const { rognerPng } = require('../lib/png');
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I pour éviter les confusions
 const JOURS = 30;      // durée de validité d'un code pas encore utilisé
@@ -46,6 +47,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   const CATEGORY_ID = env.AEROCC_CATEGORY_ID || '';
   const CONTENU = path.join(dossier, 'aerocc-contenu.json');
   const IMG = path.join(dossier, 'aerocc-images');
+  const LOGOS = path.join(dossier, 'aerocc-logos-rognes'); // logos d'équipes sans leurs marges (calculés une fois)
   const store = new Fichier(path.join(dossier, 'aerocc.json'), {});
   const db = () => { const d = store.data; d.commandes ||= {}; d.invites ||= {}; d.sessions ||= {}; return d; };
   const save = () => store.save();
@@ -292,7 +294,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   // nettoyage de ce que le panel envoie : textes bornés, images et liens contrôlés
   function contenuPropre(b) {
     const txt = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-    const img = v => { const t = txt(v, 200); return /^(images\/[\w/.-]+\.(png|jpe?g|webp)|\/api\/aerocc\/images\/[a-f0-9]{16}\.(png|jpg|webp))$/i.test(t) && !t.includes('..') ? t : ''; };
+    const img = v => { const t = txt(v, 200).replace(/\?.*$/, ''); return /^(images\/[\w/.-]+\.(png|jpe?g|webp)|\/api\/aerocc\/images\/[a-f0-9]{16}\.(png|jpg|webp))$/i.test(t) && !t.includes('..') ? t : ''; };
     const hex = v => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '');
     const lien = v => { const t = txt(v, 300); return /^https:\/\/[^\s"'<>]+$/i.test(t) ? t : ''; };
     const vus = new Set();
@@ -327,7 +329,23 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   function image(res, p) {
     const nom = path.basename(p);
     if (!/^[a-f0-9]{16}\.(png|jpg|webp)$/.test(nom) || !fs.existsSync(path.join(IMG, nom))) return web.envoyer(res, 404, 'text/plain; charset=utf-8', 'Introuvable');
+    // logos d'équipes : servis sans leurs marges vides, pour qu'ils aient tous la même taille sur le site
+    if (nom.endsWith('.png') && (contenu()?.equipes || []).some(e => path.basename(e.logo || '') === nom)) return web.envoyerImage(res, logoRogne(nom));
     web.envoyerImage(res, path.join(IMG, nom));
+  }
+  function logoRogne(nom) {
+    const cache = path.join(LOGOS, nom);
+    if (fs.existsSync(cache)) return cache;
+    let png = null;
+    try { png = rognerPng(fs.readFileSync(path.join(IMG, nom))); } catch (err) { console.error('Aero CC, recadrage du logo :', err.message); }
+    if (!png) return path.join(IMG, nom); // rien à recadrer : l'image telle quelle
+    try { fs.mkdirSync(LOGOS, { recursive: true }); fs.writeFileSync(cache, png); return cache; } catch { return path.join(IMG, nom); }
+  }
+  // contenu public : « ?logo=1 » sur les logos envoyés, pour que les navigateurs reprennent la version recadrée
+  // (le panel, lui, lit /api/aerocc/admin/contenu, sans ce suffixe)
+  function contenuPublic() {
+    const ct = contenu(); if (!ct) return {};
+    return { ...ct, equipes: (ct.equipes || []).map(e => (/^\/api\/aerocc\/images\/[a-f0-9]{16}\.png$/.test(e.logo || '') ? { ...e, logo: `${e.logo}?logo=1` } : e)) };
   }
   // photos qui ne servent plus (remplacées ou supprimées) : effacées au bout de 2 h
   function nettoyerImages(ct) {
@@ -335,6 +353,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     const utilisees = new Set([...ct.equipes.map(e => e.logo), ...ct.livrees.map(l => l.image)].filter(Boolean).map(u => path.basename(u)));
     for (const f of fs.readdirSync(IMG)) {
       const full = path.join(IMG, f);
+      if (!utilisees.has(f) && fs.existsSync(path.join(LOGOS, f))) fs.unlinkSync(path.join(LOGOS, f));
       if (!utilisees.has(f) && fs.statSync(full).mtimeMs < Date.now() - 2 * 3600e3) fs.unlinkSync(full);
     }
   }
@@ -465,7 +484,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     async routes(req, res, p) {
       if (!p.startsWith('/api/aerocc/')) return false;
       if (p.startsWith('/api/aerocc/admin/')) { await admin(req, res, p); return true; }
-      if (p === '/api/aerocc/contenu') { web.json(res, 200, contenu() || {}); return true; }
+      if (p === '/api/aerocc/contenu') { web.json(res, 200, contenuPublic()); return true; }
       if (p.startsWith('/api/aerocc/images/')) { image(res, p); return true; }
       if (p === '/api/aerocc/infos') { web.json(res, 200, { invite: await invitation() }); return true; }
       if (p === '/api/aerocc/commande') { await commande(req, res); return true; }
