@@ -1,0 +1,25 @@
+[Unit]
+Description=Bots Discord de 144 Studio (144Hz, Aero CC Design), indépendants d'EDS Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# __NODE__ est remplacé par install.sh (chemin de Node.js)
+ExecStart=__NODE__ /var/www/144studio/deploy/bots/main.js
+EnvironmentFile=/etc/144studio-bots.env
+Environment=BOTS_DATA=/var/lib/144studio-bots
+User=bots144
+Group=bots144
+# Demandes Aero CC, contenu du site de Corentin, photos, clés 144Hz (/var/lib/144studio-bots)
+StateDirectory=144studio-bots
+StateDirectoryMode=0700
+# Après une mise à jour du dépôt, le programme s'arrête tout seul et systemd le relance
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

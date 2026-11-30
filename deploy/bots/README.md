@@ -1,0 +1,62 @@
+# Bots Discord de 144 Studio : 144Hz et Aero CC Design
+
+Programme à part, **indépendant d'EDS Bot** (EDS Bot ne sert qu'à EDS). Il tourne sur le VPS en service systemd
+`144studio-bots`, écoute sur `127.0.0.1:3145` derrière Nginx, et n'a besoin d'aucun paquet npm.
+
+| Bot | Pour qui | Ce qu'il fait |
+|---|---|---|
+| **Aero CC Design** | Corentin (designedbyc.fr) | devis du site → code `ACC-XXXXX`, MP à Corentin, `/commande` → ticket privé sur son Discord, connexion Discord au panel `/admin/` |
+| **144Hz** | les sites clients **sans bot à eux** | envoie un code de connexion ou un message privé pour le compte d'un site (API avec clé) |
+
+Si un client n'a pas son bot, son site passe par 144Hz. Pour Aero CC : sans `AEROCC_TOKEN`, c'est 144Hz qui gère
+les tickets (il faut alors `AEROCC_GUILD_ID` et `HZ_CLIENT_SECRET`).
+
+## Installation (une seule fois, en root sur le VPS)
+
+1. Sur https://discord.com/developers/applications, crée l'application **Aero CC Design** (et **144Hz** si besoin) :
+   - Bot → Reset Token : copie le jeton (aucun intent privilégié à activer).
+   - OAuth2 → Client Secret : copie-le (Aero CC Design).
+   - OAuth2 → Redirects : ajoute `https://designedbyc.fr/api/aerocc/admin/discord/retour`.
+2. `bash /var/www/144studio/deploy/bots/install.sh` : demande les jetons, reprend les demandes, le contenu et les photos
+   gardés par EDS Bot (copie, sans rien y modifier), lance le service, bascule `designedbyc.fr/api/aerocc/` dessus,
+   déclare les adresses des interactions chez Discord et affiche les liens d'invitation.
+3. Invite Aero CC Design sur le serveur de Corentin avec le lien affiché (il s'y installe tout seul : `/commande`).
+
+Les jetons restent dans `/etc/144studio-bots.env` (root seulement), jamais sur GitHub.
+Données : `/var/lib/144studio-bots/` (`aerocc.json`, `aerocc-contenu.json`, `aerocc-images/`, `144hz-cles.json`) : à sauvegarder.
+
+## Au quotidien
+
+- Journal : `journalctl -u 144studio-bots -f` ; redémarrer : `systemctl restart 144studio-bots`.
+- Mise à jour : envoyer sur `main`. Le serveur récupère le dépôt toutes les 2 minutes et le programme se relance tout seul.
+- Retour sur l'ancien chemin (EDS Bot) en cas de souci : `rm /etc/nginx/snippets/aerocc-api-144studio.conf && systemctl reload nginx`.
+
+## Réglages (`/etc/144studio-bots.env`, puis `systemctl restart 144studio-bots`)
+
+| Réglage | Rôle |
+|---|---|
+| `AEROCC_TOKEN`, `AEROCC_CLIENT_SECRET` | bot Aero CC Design et connexion au panel |
+| `HZ_TOKEN`, `HZ_CLIENT_SECRET` | bot 144Hz |
+| `AEROCC_ADMINS` | comptes Discord autorisés sur le panel (par défaut `aero_cc`) ; le propriétaire a toujours accès |
+| `OWNER_DISCORD_ID` / `OWNER_USERNAME` | propriétaire (par défaut `arcadia7736`) |
+| `AEROCC_DESIGNERS` | qui reçoit les tickets (identifiants, noms ou rôles) ; par défaut le propriétaire du serveur de Corentin |
+| `AEROCC_GUILD_ID`, `AEROCC_CATEGORY_ID`, `AEROCC_INVITE` | serveur et catégorie des tickets, lien Discord affiché sur le site |
+| `HZ_STATUT`, `AEROCC_STATUT` | statut affiché sous le nom des bots |
+
+Les prix des livrées sont à deux endroits : `TARIFS` dans `sites/aerocc.js` et dans `livrees.js` du dépôt aerocc-site.
+
+## 144Hz pour un nouveau site
+
+1. Inviter 144Hz sur le Discord du client (lien donné par `node main.js brancher`).
+2. Créer une clé : `node /var/www/144studio/deploy/bots/main.js cle nom-du-site` (affichée une seule fois).
+3. Depuis le serveur du site, avec l'en-tête `Authorization: Bearer <clé>` :
+   - `POST https://144studio.fr/api/144hz/code` `{ "a": "<id Discord>", "nom": "Nom du site" }` → `{ "id": "…" }`
+     (avec un nom d'utilisateur : `{ "a": "pseudo", "serveur": "<id du serveur>" }`) ;
+   - `POST https://144studio.fr/api/144hz/code/verifier` `{ "id": "…", "code": "123456" }` → `{ "ok": true, "utilisateur": { … } }` ;
+   - `POST https://144studio.fr/api/144hz/mp` `{ "a": "…", "texte": "…", "titre": "facultatif" }`.
+   Un site sur le même VPS peut appeler directement `http://127.0.0.1:3145/api/144hz/…`.
+   Codes valables 10 minutes (`duree`, 1 à 30), 5 essais ; la personne doit avoir un serveur en commun avec 144Hz.
+
+## Tests
+
+`node --test deploy/bots/test/` (faux Discord en local, aucune connexion réelle).

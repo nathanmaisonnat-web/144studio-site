@@ -67,3 +67,11 @@ notes perso, et **notification à chaque nouvelle demande** (Web Push, sans serv
   Oui + code → salon texte et vocal privés (client + Studio) dans « Clients », rôle Client, résumé du devis ;
   Non → rôle Membre (débloque Discussion) et renvoi vers #demande-de-devis.
 - Pas de processus permanent : les clics arrivent sur le service du formulaire (`deploy/discord144.py`), signatures vérifiées.
+
+## Bots 144Hz et Aero CC Design (`deploy/bots/`)
+
+Programme à part (service `144studio-bots`, port 3145), **indépendant d'EDS Bot** : EDS Bot ne sert qu'à EDS.
+- **Aero CC Design** : le bot de Corentin (devis de designedbyc.fr, codes `ACC-XXXXX`, tickets `/commande`, connexion au panel).
+- **144Hz** : bot partagé pour les sites clients qui n'ont pas le leur (codes de connexion et messages privés, API avec clé).
+- Installation, une fois : `bash /var/www/144studio/deploy/bots/install.sh` (voir `deploy/bots/README.md`).
+- 144 Bot (ci-dessus) reste le bot du Discord 144 Studio, il n'est pas concerné.
