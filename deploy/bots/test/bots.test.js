@@ -218,6 +218,30 @@ test('panel : demandes, réponse dans le ticket, contenu et photos', async () =>
   assert.strictEqual((await appel('/api/aerocc/admin/contenu', { methode: 'POST', entetes: { ...C, 'Content-Type': 'text/plain' }, corps: '{}' })).status, 415);
 });
 
+test('annonce des nouvelles livrées sur le Discord de Corentin, une seule fois', async () => {
+  const C = { Cookie: `acc_admin=${cookie}` };
+  const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000', 'hex').toString('base64');
+  const img = await (await appel('/api/aerocc/admin/image', { methode: 'POST', entetes: C, corps: { data: png } })).json();
+  const contenu = { equipes: [{ nom: 'Wrecked Racing Team' }], livrees: [{ nom: 'WRT #46', voiture: 'BMW M4 GT3', equipe: 'Wrecked Racing Team', numero: '46', image: img.url }, { nom: 'Sans photo', equipe: 'Wrecked Racing Team' }] };
+  const avant = journal.length;
+  await appel('/api/aerocc/admin/contenu', { methode: 'POST', entetes: C, corps: contenu });
+  const msg = await attendre(() => journal.slice(avant).find(x => x.methode === 'POST' && /^\/channels\/\d+\/messages$/.test(x.chemin) && x.corps?.embeds?.[0]?.title === 'WRT #46'));
+  const salon = journal.slice(avant).find(x => x.methode === 'POST' && x.chemin === `/guilds/${GUILD}/channels` && /nouvelles-livr/.test(x.corps.name));
+  assert.ok(salon, 'salon des annonces créé');
+  assert.strictEqual(salon.corps.permission_overwrites[0].deny, String(1n << 11n), 'lecture seule pour @everyone');
+  const e = msg.corps.embeds[0];
+  assert.strictEqual(e.image.url, `https://designedbyc.fr${img.url}`);
+  assert.match(e.description, /\*\*Wrecked Racing Team\*\* · BMW M4 GT3 · #46/);
+  assert.strictEqual(e.url, 'https://designedbyc.fr/livrees#equipe-wrecked-racing-team');
+  assert.ok(!journal.slice(avant).some(x => x.corps?.embeds?.[0]?.title === 'Sans photo'), 'pas d’annonce sans photo');
+  // nouvel enregistrement (livrée modifiée) : pas de 2e annonce, et le salon existant est réutilisé
+  const n = journal.length;
+  await appel('/api/aerocc/admin/contenu', { methode: 'POST', entetes: C, corps: { ...contenu, livrees: [{ ...contenu.livrees[0], description: 'modifiée' }] } });
+  await new Promise(r => setTimeout(r, 300));
+  assert.ok(!journal.slice(n).some(x => x.corps?.embeds?.[0]?.title === 'WRT #46'), 'pas annoncée deux fois');
+  assert.ok(!journal.slice(n).some(x => x.methode === 'POST' && x.chemin === `/guilds/${GUILD}/channels`), 'pas de 2e salon');
+});
+
 test('fermeture du ticket : confirmation puis suppression du salon', async () => {
   const r1 = await (await interaction(ACC, '/api/aerocc/discord', { type: 3, token: 'f1', guild_id: GUILD, channel_id: global.TICKET, member: membre(CLIENT, 'client1'), data: { custom_id: `acclose:${code}` } })).json();
   assert.strictEqual(r1.type, 5);

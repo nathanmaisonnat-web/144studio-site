@@ -41,7 +41,12 @@ Données : `/var/lib/144studio-bots/` (`aerocc.json`, `aerocc-contenu.json`, `ae
 | `OWNER_DISCORD_ID` / `OWNER_USERNAME` | propriétaire (par défaut `arcadia7736`) |
 | `AEROCC_DESIGNERS` | qui reçoit les tickets (identifiants, noms ou rôles) ; par défaut le propriétaire du serveur de Corentin |
 | `AEROCC_GUILD_ID`, `AEROCC_CATEGORY_ID`, `AEROCC_INVITE` | serveur et catégorie des tickets, lien Discord affiché sur le site |
+| `AEROCC_ANNONCES_ID` | salon où annoncer les nouvelles livrées ; sinon un salon dont le nom contient « livrée », sinon le bot crée `🎨┃nouvelles-livrées` (lecture seule). `AEROCC_ANNONCES=off` pour couper |
 | `HZ_STATUT`, `AEROCC_STATUT` | statut affiché sous le nom des bots |
+
+**Annonce des livrées** : quand Corentin enregistre une nouvelle livrée **avec photo** dans son panel, le bot Aero CC Design
+la publie sur son Discord (photo, équipe, voiture, numéro, boutons « Voir sur le site » et « Commander la mienne »).
+Chaque livrée n'est annoncée qu'une fois ; celles déjà en ligne au moment de l'installation ne le sont pas. 5 au plus par enregistrement.
 
 Logos d'équipes envoyés depuis le panel (PNG) : servis **sans leurs marges vides** (transparentes ou fond uni), pour qu'ils aient
 tous la même taille sur le site. Calculé une fois, gardé dans `aerocc-logos-rognes/` ; l'original n'est pas modifié.

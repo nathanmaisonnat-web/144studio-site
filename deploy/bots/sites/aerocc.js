@@ -154,6 +154,63 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     }
   }
 
+  // ---------- annonce des nouvelles livrées sur le Discord de Corentin ----------
+  // Dès qu'une livrée avec photo apparaît dans le panel, le bot la publie dans le salon des annonces :
+  // AEROCC_ANNONCES_ID, sinon un salon dont le nom contient « livrée(s) », sinon il crée « 🎨┃nouvelles-livrées » (lecture seule).
+  // AEROCC_ANNONCES=off pour couper. Chaque livrée n'est annoncée qu'une fois (même si elle est modifiée ensuite).
+  const sansAccent = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const slugEquipe = t => sansAccent(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'equipe'; // comme le site
+  const cleLivree = l => sansAccent(`${l.equipe}|${l.nom}`);
+  const absolue = u => (/^https:\/\//.test(u) ? u : `${SITE}/${String(u).replace(/^\//, '')}`);
+  async function salonAnnonces() {
+    if (env.AEROCC_ANNONCES_ID) return env.AEROCC_ANNONCES_ID;
+    const g = serveurTickets(), d = db();
+    if (!g) return '';
+    const salons = await bot.rest('GET', `/guilds/${g}/channels`);
+    if (d.salonAnnonces && salons.some(x => x.id === d.salonAnnonces)) return d.salonAnnonces;
+    let s = salons.filter(x => (x.type === 0 || x.type === 5) && /livree/.test(sansAccent(x.name))).sort((a, b) => a.position - b.position)[0];
+    if (!s) s = await bot.rest('POST', `/guilds/${g}/channels`, {
+      name: '🎨┃nouvelles-livrées', type: 0, topic: 'Les nouvelles livrées Designed by C, publiées automatiquement depuis designedbyc.fr',
+      permission_overwrites: [{ id: g, type: 0, allow: bits(P.VIEW, P.HISTORY), deny: bits(P.SEND) }, { id: bot.user.id, type: 1, allow: bits(P.VIEW, P.SEND, P.EMBED, P.HISTORY), deny: '0' }],
+    }, { raison: 'Annonces des nouvelles livrées Aero CC' });
+    d.salonAnnonces = s.id; save();
+    return s.id;
+  }
+  function annonce(l) {
+    const eq = l.equipe || '';
+    return {
+      content: '🎨 **Nouvelle livrée !**',
+      embeds: [{
+        color: ROSE, title: l.nom.slice(0, 256), url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}`,
+        description: [[eq && `**${eq}**`, l.voiture, l.numero && `#${l.numero}`].filter(Boolean).join(' · '), l.description].filter(Boolean).join('\n\n').slice(0, 4000),
+        image: { url: absolue(l.image) }, footer: { text: 'Designed by C · designedbyc.fr' }, timestamp: new Date().toISOString(),
+      }],
+      components: [{ type: 1, components: [
+        { type: 2, style: 5, label: 'Voir sur le site', url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}` },
+        { type: 2, style: 5, label: 'Commander la mienne', url: `${SITE}/contact` },
+      ] }],
+      allowed_mentions: { parse: [] },
+    };
+  }
+  async function annoncerNouvelles(avant, apres) {
+    if (/^(off|non|0)$/i.test(env.AEROCC_ANNONCES || '')) return;
+    const d = db();
+    if (!d.annoncees) { // première fois : les livrées déjà en ligne ne sont pas annoncées
+      d.annoncees = {};
+      for (const l of (avant && avant.livrees) || []) if (l.image) d.annoncees[cleLivree(l)] = Date.now();
+      save();
+    }
+    const nouvelles = apres.livrees.filter(l => l.image && !d.annoncees[cleLivree(l)]);
+    if (!nouvelles.length) return;
+    if (!discordOk()) return console.error('[Aero CC] annonce des livrées : bot Discord pas connecté, réessai au prochain enregistrement.');
+    const salon = await salonAnnonces();
+    if (!salon) return console.error('[Aero CC] annonce des livrées : pas de serveur Discord (bot pas encore invité chez Corentin ?).');
+    for (const l of nouvelles.slice(0, 5)) { // 5 au plus par enregistrement, les suivantes au prochain
+      await bot.rest('POST', `/channels/${salon}/messages`, annonce(l));
+      d.annoncees[cleLivree(l)] = Date.now(); save();
+    }
+  }
+
   // ---------- formulaire du site (public) ----------
   const envois = new Map(); // adresse IP → horodatages des envois de la dernière heure
   async function commande(req, res) {
@@ -431,11 +488,12 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     // --- contenu du site ---
     if (p === '/api/aerocc/admin/contenu' && !post) return web.json(res, 200, contenu() || {});
     if (p === '/api/aerocc/admin/contenu' && post) {
-      const propre = contenuPropre(b);
+      const avant = contenu(), propre = contenuPropre(b);
       fs.mkdirSync(path.dirname(CONTENU), { recursive: true });
       const tmp = `${CONTENU}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(propre, null, 2)); fs.renameSync(tmp, CONTENU);
       try { nettoyerImages(propre); } catch (err) { console.error('[Aero CC] photos :', err.message); }
+      annoncerNouvelles(avant, propre).catch(err => console.error('[Aero CC] annonce des livrées :', err.message));
       return web.json(res, 200, { ok: true, contenu: propre });
     }
     if (p === '/api/aerocc/admin/image' && post) {
