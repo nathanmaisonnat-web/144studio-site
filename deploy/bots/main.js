@@ -42,7 +42,8 @@ const SITE_144 = (env.HZ_SITE_URL || 'https://144studio.fr').replace(/\/$/, '');
 const hz = env.HZ_TOKEN ? new Bot({ nom: '144Hz', token: env.HZ_TOKEN, secret: env.HZ_CLIENT_SECRET || '',
   route: '/api/144hz/discord', urlPublique: `${SITE_144}/api/144hz/discord`, activite: env.HZ_STATUT || 'Bot de 144 Studio' }) : null;
 const acc = env.AEROCC_TOKEN ? new Bot({ nom: 'Aero CC Design', token: env.AEROCC_TOKEN, secret: env.AEROCC_CLIENT_SECRET || '',
-  route: '/api/aerocc/discord', urlPublique: `${SITE_ACC}/api/aerocc/discord`, activite: env.AEROCC_STATUT || 'Livrées LMU sur commande' }) : null;
+  route: '/api/aerocc/discord', urlPublique: `${SITE_ACC}/api/aerocc/discord`, activite: env.AEROCC_STATUT || 'Livrées LMU sur commande',
+  membres: !/^(off|non|0)$/i.test(env.AEROCC_BIENVENUE || '') }) : null; // arrivées : pour mentionner chaque nouveau membre
 const bots = [hz, acc].filter(Boolean);
 
 function creerModules() {

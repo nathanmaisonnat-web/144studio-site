@@ -25,11 +25,12 @@ class DiscordError extends Error {
 
 class Bot {
   /** nom : affiché dans le journal ; route : adresse où Discord envoie les interactions ; urlPublique : la même vue d'Internet */
-  constructor({ nom, token, secret = '', route, urlPublique, activite = '' }) {
-    Object.assign(this, { nom, token, secret, route, urlPublique, activite });
+  /** membres : être prévenu des arrivées sur les serveurs (« Server Members Intent » à activer dans le portail Discord) */
+  constructor({ nom, token, secret = '', route, urlPublique, activite = '', membres = false }) {
+    Object.assign(this, { nom, token, secret, route, urlPublique, activite, membres });
     this.app = null; this.user = null; this.cle = null; this.pret = false;
     this.guilds = new Set(); this.modules = [];
-    this.ecouteurs = { salonSupprime: [], serveurAjoute: [] };
+    this.ecouteurs = { salonSupprime: [], serveurAjoute: [], membreArrive: [] };
     this.gatewayActive = false;
   }
 
@@ -126,7 +127,7 @@ class Bot {
           setTimeout(battre, Math.floor(t * Math.random()));
           battement = setInterval(battre, t);
           const activites = this.activite ? [{ name: 'Statut', type: 4, state: this.activite }] : [];
-          envoyer({ op: 2, d: { token: this.token, intents: 1, properties: { os: 'linux', browser: '144studio', device: '144studio' },
+          envoyer({ op: 2, d: { token: this.token, intents: this.membres ? 1 | 2 : 1, properties: { os: 'linux', browser: '144studio', device: '144studio' },
             presence: { status: 'online', afk: false, since: null, activities: activites } } });
         } else if (m.op === 11) recu = true;
         else if (m.op === 1) battre();
@@ -135,6 +136,10 @@ class Bot {
       };
       ws.onclose = ev => {
         clearInterval(battement); this.gatewayActive = false;
+        if (ev.code === 4014 && this.membres) { // intention « membres » pas activée : on se reconnecte sans elle
+          console.error(`[${this.nom}] arrivées des membres refusées par Discord : active « Server Members Intent » (portail Discord → Bot), puis redémarre. En attendant, le bot tourne sans.`);
+          this.membres = false; setTimeout(ouvrir, 2000); return;
+        }
         if ([4004, 4010, 4011, 4012, 4013, 4014].includes(ev.code)) {
           console.error(`[${this.nom}] connexion « en ligne » refusée par Discord (code ${ev.code}).`);
           return;
@@ -154,6 +159,7 @@ class Bot {
       if (nouveau) this.emettre('serveurAjoute', d);
     } else if (type === 'GUILD_DELETE' && !d.unavailable) this.guilds.delete(d.id);
     else if (type === 'CHANNEL_DELETE') this.emettre('salonSupprime', d);
+    else if (type === 'GUILD_MEMBER_ADD') this.emettre('membreArrive', d);
   }
 }
 

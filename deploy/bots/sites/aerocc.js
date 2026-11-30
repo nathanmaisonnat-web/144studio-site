@@ -270,6 +270,22 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     console.log(`[Aero CC] message d'accueil posté dans le salon ${salon}`);
   }
 
+  // nouveau membre sur le Discord de Corentin : mentionné dans le salon d'accueil, avec les deux boutons
+  // (le bot doit avoir « Server Members Intent » activé dans le portail Discord ; AEROCC_BIENVENUE=off pour couper)
+  const boutonsAccueil = () => messageAccueil().components;
+  async function accueillir(m) {
+    if (!m || !m.user || m.user.bot || m.guild_id !== serveurTickets() || !discordOk()) return;
+    if (!db().accueil || db().accueil.guild !== m.guild_id) await installerAccueil();
+    const a = db().accueil; if (!a) return;
+    await bot.rest('POST', `/channels/${a.salon}/messages`, {
+      content: `👋 Bienvenue <@${m.user.id}> ! Tu veux une livrée sur mesure ?\n` +
+        '• **Pas encore de demande** → « Faire mon devis » : tu reçois ton code ACC-XXXXX sur le site.\n' +
+        '• **Tu as ton code** → « J\'ai déjà un code de devis » : ton salon privé avec Corentin s\'ouvre.',
+      components: boutonsAccueil(),
+      allowed_mentions: { users: [m.user.id] },
+    });
+  }
+
   // ---------- formulaire du site (public) ----------
   const envois = new Map(); // adresse IP → horodatages des envois de la dernière heure
   async function commande(req, res) {
@@ -624,6 +640,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     },
     pret() {
       bot.on('salonSupprime', d => salonSupprime(d.id));
+      bot.on('membreArrive', m => accueillir(m).catch(err => console.error('[Aero CC] bienvenue :', err.message)));
       bot.on('serveurAjoute', () => installerAccueil().catch(err => console.error('[Aero CC] accueil :', err.message)));
       installerAccueil().catch(err => console.error('[Aero CC] accueil :', err.message));
       setInterval(() => verifierTickets().catch(() => {}), 10 * 60e3).unref();
@@ -631,7 +648,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       else console.log(`[Aero CC] tickets sur le serveur ${serveurTickets()}`);
     },
     // pour les tests
-    _db: db,
+    _db: db, _accueillir: accueillir,
   };
 }
 
