@@ -19,7 +19,8 @@ const brute = k => k.export({ format: 'der', type: 'spki' }).subarray(-32).toStr
 
 // ---------- faux Discord ----------
 const journal = []; // { app, methode, chemin, corps }
-const salons = new Map([['500000000000000001', { id: '500000000000000001', type: 0, name: 'general', position: 0, guild_id: GUILD, permission_overwrites: [] }]]);
+const salons = new Map([['500000000000000001', { id: '500000000000000001', type: 0, name: 'general', position: 0, guild_id: GUILD, permission_overwrites: [] }],
+  ['1549493179223515260', { id: '1549493179223515260', type: 0, name: 'arrivées', position: 1, guild_id: GUILD, permission_overwrites: [] }]]);
 let n = 600000000000000000n;
 const nouvelId = () => String(++n);
 const fauxDiscord = http.createServer((req, res) => {
@@ -164,8 +165,8 @@ test('/commande ouvre un salon privé client + Corentin', async () => {
 
 let cookie;
 test('accueil Discord : message avec « J’ai déjà un code » et « Faire mon devis », code collé dans la fenêtre', async () => {
-  // posté au démarrage dans le salon des arrivées (pas de salon « bienvenue » sur le faux serveur)
-  const acc = await attendre(() => journal.find(x => x.methode === 'POST' && x.chemin === '/channels/500000000000000001/messages' && x.corps?.components?.[0]?.components?.[0]?.custom_id === 'acccode'));
+  // posté dans le salon des arrivées de Corentin (1549493179223515260)
+  const acc = await attendre(() => journal.find(x => x.methode === 'POST' && x.chemin === '/channels/1549493179223515260/messages' && x.corps?.components?.[0]?.components?.[0]?.custom_id === 'acccode'));
   assert.strictEqual(acc.app, 'Aero CC Design');
   const boutons = acc.corps.components[0].components;
   assert.strictEqual(boutons[1].url, 'https://designedbyc.fr/contact');

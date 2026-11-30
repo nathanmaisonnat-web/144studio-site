@@ -212,6 +212,8 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   }
 
   // ---------- message d'accueil sur le Discord de Corentin ----------
+  // Salon par défaut : celui où arrivent les nouveaux membres sur le Discord de Corentin.
+  const ACCUEIL_SALON = env.AEROCC_ACCUEIL_ID || '1549493179223515260';
   // Un message permanent avec deux boutons : « J'ai déjà un code de devis » (fenêtre pour coller ACC-XXXXX → ticket)
   // et « Faire mon devis » (page devis du site). Salon : AEROCC_ACCUEIL_ID, sinon un salon « bienvenue / accueil / welcome »,
   // sinon le salon des messages d'arrivée de Discord, sinon le bot crée « 👋┃bienvenue » (lecture seule). AEROCC_ACCUEIL=off pour couper.
@@ -251,7 +253,8 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
         return;
       }
     }
-    let salon = env.AEROCC_ACCUEIL_ID;
+    // le salon prévu, s'il existe bien sur le serveur de Corentin ; sinon choix automatique
+    let salon = await bot.rest('GET', `/channels/${ACCUEIL_SALON}`).then(c => (c && c.guild_id === g ? c.id : ''), () => '');
     if (!salon) {
       const salons = await bot.rest('GET', `/guilds/${g}/channels`);
       const s = salons.filter(x => x.type === 0 && /bienvenue|accueil|welcome/.test(sansAccent(x.name))).sort((x, y) => x.position - y.position)[0];
