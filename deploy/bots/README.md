@@ -43,7 +43,7 @@ Données : `/var/lib/144studio-bots/` (`aerocc.json`, `aerocc-contenu.json`, `ae
 | `AEROCC_GUILD_ID`, `AEROCC_CATEGORY_ID`, `AEROCC_INVITE` | serveur et catégorie des tickets, lien Discord affiché sur le site |
 | `AEROCC_ACCUEIL_ID` | salon du message d'accueil (par défaut 1549493179223515260, le salon des arrivées de Corentin) ; s'il n'existe pas : un salon « bienvenue / accueil / welcome », sinon le salon des arrivées de Discord, sinon le bot crée `👋┃bienvenue`. `AEROCC_ACCUEIL=off` pour couper |
 | `AEROCC_BIENVENUE` | `off` pour ne plus mentionner chaque nouveau membre (sinon : il faut **Server Members Intent** activé dans le portail Discord → Bot ; sans lui, le bot tourne quand même, sans les arrivées) |
-| `AEROCC_ANNONCES_ID` | salon où annoncer les nouvelles livrées ; sinon un salon dont le nom contient « livrée », sinon le bot crée `🎨┃nouvelles-livrées` (lecture seule). `AEROCC_ANNONCES=off` pour couper |
+| `AEROCC_ANNONCES_ID` | salon où annoncer les livrées (par défaut 1549494781090988152, le salon des livrées de Corentin) ; s'il n'existe pas : un salon dont le nom contient « livrée », sinon le bot crée `🎨┃nouvelles-livrées` (lecture seule). `AEROCC_ANNONCES=off` pour couper |
 | `HZ_STATUT`, `AEROCC_STATUT` | statut affiché sous le nom des bots |
 
 **Accueil sur le Discord de Corentin** : le bot poste (et épingle) un message permanent avec deux boutons :
@@ -55,6 +55,7 @@ avec les deux mêmes boutons. Nécessite **Server Members Intent** (portail Disc
 
 **Annonce des livrées** : quand Corentin enregistre une nouvelle livrée **avec photo** dans son panel, le bot Aero CC Design
 la publie sur son Discord (photo, équipe, voiture, numéro, boutons « Voir sur le site » et « Commander la mienne »).
+Bouton **« Poster sur Discord »** du panel (`POST /api/aerocc/admin/annoncer`) : publie une livrée à la demande, même déjà annoncée ou sans photo.
 Chaque livrée n'est annoncée qu'une fois ; celles déjà en ligne au moment de l'installation ne le sont pas. 5 au plus par enregistrement.
 
 Logos d'équipes envoyés depuis le panel (PNG) : servis **sans leurs marges vides** (transparentes ou fond uni), pour qu'ils aient

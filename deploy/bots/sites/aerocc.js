@@ -162,10 +162,14 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   const slugEquipe = t => sansAccent(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'equipe'; // comme le site
   const cleLivree = l => sansAccent(`${l.equipe}|${l.nom}`);
   const absolue = u => (/^https:\/\//.test(u) ? u : `${SITE}/${String(u).replace(/^\//, '')}`);
+  // salon des annonces sur le Discord de Corentin (AEROCC_ANNONCES_ID pour en changer)
+  const ANNONCES_SALON = env.AEROCC_ANNONCES_ID || '1549494781090988152';
   async function salonAnnonces() {
-    if (env.AEROCC_ANNONCES_ID) return env.AEROCC_ANNONCES_ID;
     const g = serveurTickets(), d = db();
     if (!g) return '';
+    // le salon prévu, s'il existe bien sur le serveur de Corentin ; sinon choix automatique
+    const prevu = await bot.rest('GET', `/channels/${ANNONCES_SALON}`).then(c => (c && c.guild_id === g ? c.id : ''), () => '');
+    if (prevu) return prevu;
     const salons = await bot.rest('GET', `/guilds/${g}/channels`);
     if (d.salonAnnonces && salons.some(x => x.id === d.salonAnnonces)) return d.salonAnnonces;
     let s = salons.filter(x => (x.type === 0 || x.type === 5) && /livree/.test(sansAccent(x.name))).sort((a, b) => a.position - b.position)[0];
@@ -183,7 +187,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       embeds: [{
         color: ROSE, title: l.nom.slice(0, 256), url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}`,
         description: [[eq && `**${eq}**`, l.voiture, l.numero && `#${l.numero}`].filter(Boolean).join(' · '), l.description].filter(Boolean).join('\n\n').slice(0, 4000),
-        image: { url: absolue(l.image) }, footer: { text: 'Designed by C · designedbyc.fr' }, timestamp: new Date().toISOString(),
+        ...(l.image ? { image: { url: absolue(l.image) } } : {}), footer: { text: 'Designed by C · designedbyc.fr' }, timestamp: new Date().toISOString(),
       }],
       components: [{ type: 1, components: [
         { type: 2, style: 5, label: 'Voir sur le site', url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}` },
@@ -191,6 +195,20 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       ] }],
       allowed_mentions: { parse: [] },
     };
+  }
+  // bouton « Poster sur Discord » du panel : publie une livrée à la demande (même déjà annoncée, ou sans photo)
+  let dernierPost = 0;
+  async function posterLivree(b) {
+    const l = ((contenu() || {}).livrees || []).find(x => cleLivree(x) === cleLivree({ equipe: String(b.equipe || ''), nom: String(b.nom || '') }));
+    if (!l) throw Object.assign(new Error('Livrée introuvable : enregistre-la d’abord.'), { status: 404 });
+    if (!discordOk()) throw Object.assign(new Error('Le bot Discord n’est pas connecté pour le moment, réessaie dans un instant.'), { status: 503 });
+    if (Date.now() - dernierPost < 5000) throw Object.assign(new Error('Doucement : attends quelques secondes entre deux posts.'), { status: 429 });
+    const salon = await salonAnnonces();
+    if (!salon) throw Object.assign(new Error('Aucun salon Discord trouvé pour les annonces.'), { status: 503 });
+    dernierPost = Date.now();
+    await bot.rest('POST', `/channels/${salon}/messages`, annonce(l));
+    (db().annoncees ||= {})[cleLivree(l)] = Date.now(); save();
+    return { ok: true, salon: `https://discord.com/channels/${serveurTickets()}/${salon}` };
   }
   async function annoncerNouvelles(avant, apres) {
     if (/^(off|non|0)$/i.test(env.AEROCC_ANNONCES || '')) return;
@@ -571,6 +589,10 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       try { nettoyerImages(propre); } catch (err) { console.error('[Aero CC] photos :', err.message); }
       annoncerNouvelles(avant, propre).catch(err => console.error('[Aero CC] annonce des livrées :', err.message));
       return web.json(res, 200, { ok: true, contenu: propre });
+    }
+    if (p === '/api/aerocc/admin/annoncer' && post) {
+      try { return web.json(res, 200, await posterLivree(b)); }
+      catch (err) { if (!err.status) console.error('[Aero CC] poster sur Discord :', err.message); return web.json(res, err.status || 502, { error: err.status ? err.message : 'Discord a refusé le message, réessaie.' }); }
     }
     if (p === '/api/aerocc/admin/image' && post) {
       try { return web.json(res, 200, { ok: true, url: enregistrerImage(b.data) }); } catch (err) { return web.json(res, 400, { error: err.message }); }
