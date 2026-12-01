@@ -6,7 +6,7 @@
 <title>144 Studio · Sites web et bots Discord</title>
 <meta name="description" content="Sites vitrines et bots Discord pour équipes esport, streamers, clubs et petites entreprises. Simple, efficace, à petit prix.">
 <link rel="canonical" href="https://144studio.fr/">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B0C0E">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
@@ -16,147 +16,99 @@
 <meta property="og:url" content="https://144studio.fr/">
 <meta property="og:image" content="https://144studio.fr/assets/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="assets/fonts/unbounded-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=202612011200">
+<link rel="preload" href="assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css?v=202612011500">
 </head>
 <body>
-
-
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="144 Studio, retour en haut">
+    <a class="brand" href="./" aria-label="144 Studio, accueil">
       <span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="brand-word" aria-hidden="true"><b>144</b><small>STUDIO</small></span>
     </a>
-    <nav class="nav" aria-label="Navigation principale">
-      <a href="pourquoi.html">Pourquoi 144</a>
-      <a href="#offres">Offres</a>
-      <a href="#process">Comment ça marche</a>
-      <a href="#realisations">Réalisations</a>
-      <a class="btn-devis sm" href="contact.html"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
-    </nav>
+    <div class="top-droite">
+      <a class="btn btn-accent btn-sm" href="contact.html">Demander un devis</a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="burger-txt">Menu</span><span class="burger-icone" aria-hidden="true"><i></i><i></i></span></button>
+    </div>
   </div>
 </header>
 
-<main id="top">
+<nav class="menu" id="menu" aria-label="Menu principal">
+  <div class="wrap">
+    <div class="menu-liens">
+        <a href="./" aria-current="page"><span>01</span>Accueil</a>
+        <a href="./#offres"><span>02</span>Offres</a>
+        <a href="./#realisations"><span>03</span>Réalisations</a>
+        <a href="./#process"><span>04</span>Comment ça marche</a>
+        <a href="pourquoi.html"><span>05</span>Pourquoi 144</a>
+        <a href="contact.html"><span>06</span>Demander un devis</a>
+    </div>
+    <div class="menu-bas">
+      <a href="mailto:contact@144studio.fr">contact@144studio.fr</a>
+      <a data-discord href="#" hidden>Discord</a>
+      <span>Sites web et bots Discord · Dijon</span>
+    </div>
+  </div>
+</nav>
 
+<main>
   <section class="hero">
     <div class="wrap">
-      <div class="hero-text">
-        <span class="label">Sites web &amp; bots Discord</span>
-        <h1>Des sites rapides. Des bots <em>sans lag.</em></h1>
-        <p class="lead">Sites vitrines et bots Discord pour équipes esport, streamers, clubs et petites entreprises. Simple, efficace, à petit prix.</p>
-        <div class="actions">
-          <a class="btn-devis" href="contact.html"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
-          <a class="btn btn-ghost" href="#realisations">Voir les réalisations</a>
+      <span class="label">Sites web &amp; bots Discord</span>
+      <h1 class="h1">Des sites rapides. <span class="gris">Des bots sans lag.</span></h1>
+      <div class="hero-bas">
+        <div>
+          <p class="lead">Sites vitrines et bots Discord pour équipes esport, streamers, clubs et petites entreprises. Simple, efficace, à petit prix.</p>
+          <p class="petit hero-trust">Devis gratuit · Réponse rapide · Suivi sur Discord</p>
         </div>
-        <span class="trust">Devis gratuit · Réponse rapide · Suivi sur Discord</span>
-      </div>
-
-      <figure class="hero-visuel">
-        <img src="assets/img/aerocc-accueil.webp" alt="Site Aero CC Design réalisé par 144 Studio" width="1280" height="800">
-        <figcaption>Dernière réalisation : <a class="lien" href="https://designedbyc.fr" target="_blank" rel="noopener">designedbyc.fr</a></figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="band" aria-label="Nos engagements">
-    <div class="wrap promesses">
-      <div class="promesse reveal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-        <div><h3>Rapide</h3><p>Un site léger qui charge vite, sur mobile comme sur PC.</p></div>
-      </div>
-      <div class="promesse reveal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg>
-        <div><h3>Prix clairs</h3><p>Un devis simple et détaillé, sans surprise sur la facture.</p></div>
-      </div>
-      <div class="promesse reveal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-        <div><h3>Suivi sur Discord</h3><p>Tu suis ton projet et poses tes questions directement sur notre serveur.</p></div>
+        <div class="actions">
+          <a class="btn btn-accent" href="contact.html">Demander un devis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+          <a class="btn" href="#realisations">Voir les réalisations</a>
+        </div>
       </div>
     </div>
   </section>
+
+  <div class="wrap">
+    <div class="atouts">
+      <div class="atout"><b>Rapide</b><p>Un site léger qui charge vite, sur mobile comme sur PC.</p></div>
+      <div class="atout"><b>Prix clairs</b><p>Un devis simple et détaillé, sans surprise sur la facture.</p></div>
+      <div class="atout"><b>Suivi sur Discord</b><p>Tu suis ton projet et poses tes questions directement sur notre serveur.</p></div>
+    </div>
+  </div>
 
   <section class="section" id="offres">
     <div class="wrap">
-      <div class="section-head">
-        <span class="label">Offres</span>
-        <h2 class="h2">Choisis ton pack</h2>
-      </div>
+      <div class="tete"><span class="label">Offres</span><h2 class="h2">Choisis ton pack</h2><p>Un site, un bot, ou les deux. Chaque projet est fait sur mesure, avec un devis clair avant de commencer.</p></div>
       <div class="offres">
-        <article class="offre reveal">
-          <span class="offre-kicker">SITE VITRINE</span>
-          <h3>Présente ton activité</h3>
-          <p>Une ou quelques pages pour être trouvé et contacté facilement.</p>
-          <ul class="checks">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Adapté mobile, tablette et PC</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Formulaire ou bouton de contact</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Mise en ligne et nom de domaine</li>
-          </ul>
-          <div class="sep"></div>
-          <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
-          <a class="btn-devis alt full" href="contact.html?type=Site%20vitrine"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
+        <article class="offre">
+          <span class="offre-num">01</span>
+          <div class="offre-titre"><span class="label">Site vitrine</span><h3 class="h3">Présente ton activité</h3><p>Une ou quelques pages pour être trouvé et contacté facilement.</p></div>
+          <ul class="points"><li>Adapté mobile, tablette et PC</li><li>Formulaire ou bouton de contact</li><li>Mise en ligne et nom de domaine</li></ul>
+          <div class="offre-fin"><span class="prix">Sur devis<small>devis gratuit</small></span><a class="btn btn-sm" href="contact.html?type=Site%20vitrine">Demander un devis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
         </article>
-
-        <article class="offre star reveal">
-          <div class="offre-top"><span class="offre-kicker">PACK DUO</span><span class="badge">LE PLUS COMPLET</span></div>
-          <h3>Site + bot + serveur</h3>
-          <p>Tout ce qu'il faut à une équipe ou une communauté pour démarrer.</p>
-          <ul class="checks">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Site vitrine complet</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Bot Discord sur mesure</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Salons, rôles et permissions configurés</li>
-          </ul>
-          <div class="sep"></div>
-          <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
-          <a class="btn-devis full" href="contact.html?type=Pack%20duo"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
+        <article class="offre">
+          <span class="offre-num">02</span>
+          <div class="offre-titre"><span class="label">Pack duo<span class="tag">Le plus complet</span></span><h3 class="h3">Site + bot + serveur</h3><p>Tout ce qu'il faut à une équipe ou une communauté pour démarrer.</p></div>
+          <ul class="points"><li>Site vitrine complet</li><li>Bot Discord sur mesure</li><li>Salons, rôles et permissions configurés</li></ul>
+          <div class="offre-fin"><span class="prix">Sur devis<small>devis gratuit</small></span><a class="btn btn-accent btn-sm" href="contact.html?type=Pack%20duo">Demander un devis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
         </article>
-
-        <article class="offre reveal">
-          <span class="offre-kicker">BOT DISCORD</span>
-          <h3>Automatise ton serveur</h3>
-          <p>Un bot sur mesure qui fait le travail répétitif à ta place.</p>
-          <ul class="checks">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Inscriptions et rôles automatiques</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tickets et support</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Annonces et rappels</li>
-          </ul>
-          <div class="plus">
-            <b>Ça, c'est le minimum. Le reste est 100 % sur mesure.</b>
-            <p>Classements, stats, modération, mini-jeux, convocations, liaison avec ton site ou ta chaîne Twitch… Si ça se fait sur Discord, on le code.</p>
-          </div>
-          <div class="sep"></div>
-          <div class="prix"><span>Tarif</span><b>Sur devis</b></div>
-          <a class="btn-devis alt full" href="contact.html?type=Bot%20Discord"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
+        <article class="offre">
+          <span class="offre-num">03</span>
+          <div class="offre-titre"><span class="label">Bot Discord</span><h3 class="h3">Automatise ton serveur</h3><p>Un bot sur mesure qui fait le travail répétitif à ta place.</p></div>
+          <ul class="points"><li>Inscriptions et rôles automatiques</li><li>Tickets et support</li><li>Annonces et rappels</li><li class="plus">Ça, c'est le minimum : classements, stats, modération, mini-jeux, convocations, liaison avec ton site ou ta chaîne Twitch… Si ça se fait sur Discord, on le code.</li></ul>
+          <div class="offre-fin"><span class="prix">Sur devis<small>devis gratuit</small></span><a class="btn btn-sm" href="contact.html?type=Bot%20Discord">Demander un devis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
         </article>
       </div>
-    </div>
-  </section>
-
-  <section class="section section-alt" id="process">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="label">Comment ça marche</span>
-        <h2 class="h2">De l'idée à la mise en ligne</h2>
-      </div>
-      <ol class="etapes">
-        <li class="etape reveal"><span class="num">01</span><h3>Tu nous contactes</h3><p>Via le formulaire de devis, par mail ou sur Discord.</p></li>
-        <li class="etape reveal"><span class="num">02</span><h3>Devis gratuit</h3><p>Tu sais exactement ce que tu paies avant qu'on commence.</p></li>
-        <li class="etape reveal"><span class="num">03</span><h3>Création</h3><p>On construit, tu valides à chaque étape.</p></li>
-        <li class="etape reveal"><span class="num">04</span><h3>En ligne</h3><p>Ton site ou ton bot tourne, et on reste dispo pour la suite.</p></li>
-      </ol>
     </div>
   </section>
 
   <section class="section" id="realisations">
     <div class="wrap">
-      <div class="section-head">
-        <span class="label">Réalisations</span>
-        <h2 class="h2">Déjà en ligne</h2>
-        <span class="mono muted" style="font-size:12px">Captures réelles · noms des membres masqués</span>
-      </div>
+      <div class="tete"><span class="label">Réalisations</span><h2 class="h2">Déjà en ligne</h2><p>Des projets réels, utilisés tous les jours. Captures réelles, noms des membres masqués.</p></div>
       <div class="projets">
-        <article class="projet vedette reveal">
+        <article class="projet vedette">
           <div class="shots" data-carousel>
             <figure class="shot on"><img src="assets/img/aerocc-accueil.webp" alt="Page d'accueil du site Aero CC Design" width="1280" height="800" loading="lazy"><figcaption>Accueil</figcaption></figure>
             <figure class="shot"><img src="assets/img/aerocc-livrees.webp" alt="Galerie des livrées rangées par équipe, avec leurs logos" width="1280" height="800" loading="lazy"><figcaption>Livrées par équipe</figcaption></figure>
@@ -164,53 +116,51 @@
             <figure class="shot"><img src="assets/img/aerocc-panel.webp" alt="Panel du designer : demandes de devis et réponse" width="1280" height="800" loading="lazy"><figcaption>Panel des demandes</figcaption></figure>
             <figure class="shot contain"><img src="assets/img/aerocc-mobile.webp" alt="Site Aero CC Design sur téléphone" width="560" height="1212" loading="lazy"><figcaption>Version mobile</figcaption></figure>
           </div>
-          <span class="kicker"><b class="nouveau">NOUVEAU</b> SITE WEB + PANEL + BOT DISCORD</span>
-          <h3>Aero CC Design — livrées Le Mans Ultimate</h3>
-          <p>Site d'un designer de livrées sim racing : galerie par équipe, devis multi-voitures au prix calculé en direct, code de ticket qui ouvre un salon privé sur Discord, et panel pour gérer livrées, équipes et demandes depuis son téléphone.</p>
-          <a class="lien" href="https://designedbyc.fr" target="_blank" rel="noopener">Voir le site<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          <div class="projet-infos"><span class="label"><span class="nouveau">Nouveau</span>Site web + panel + bot Discord</span><h3>Aero CC Design — livrées Le Mans Ultimate</h3><p>Site d'un designer de livrées sim racing : galerie par équipe, devis multi-voitures au prix calculé en direct, code de ticket qui ouvre un salon privé sur Discord, et panel pour gérer livrées, équipes et demandes depuis son téléphone.</p><a class="lien" href="https://designedbyc.fr" target="_blank" rel="noopener">Voir le site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         </article>
-
-        <article class="projet reveal">
+        <article class="projet">
           <div class="shots" data-carousel>
             <figure class="shot on"><img src="assets/img/eds-hero.webp" alt="Page d'accueil du site EDS" width="1280" height="800" loading="lazy"><figcaption>Accueil</figcaption></figure>
             <figure class="shot"><img src="assets/img/eds-courses.webp" alt="Courses et line-ups du site EDS, mises à jour depuis Discord" width="1280" height="987" loading="lazy"><figcaption>Courses et line-ups en direct</figcaption></figure>
             <figure class="shot"><img src="assets/img/eds-calendrier.webp" alt="Calendrier des courses du site EDS" width="1280" height="800" loading="lazy"><figcaption>Calendrier</figcaption></figure>
             <figure class="shot contain"><img src="assets/img/eds-mobile.webp" alt="Site EDS sur téléphone" width="560" height="1212" loading="lazy"><figcaption>Version mobile</figcaption></figure>
           </div>
-          <span class="kicker">SITE WEB</span>
-          <h3>EDS — Endurance Driving School</h3>
-          <p>Site d'une écurie sim racing relié à son Discord : courses et line-ups mises à jour en direct, calendrier, espace membres et mascottes animées.</p>
-          <a class="lien" href="https://endurance-driving-school.fr" target="_blank" rel="noopener">Voir le site<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          <div class="projet-infos"><span class="label">Site web</span><h3>EDS — Endurance Driving School</h3><p>Site d'une écurie sim racing relié à son Discord : courses et line-ups mises à jour en direct, calendrier, espace membres et mascottes animées.</p><a class="lien" href="https://endurance-driving-school.fr" target="_blank" rel="noopener">Voir le site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         </article>
-
-        <article class="projet reveal">
+        <article class="projet">
           <div class="shots" data-carousel>
             <figure class="shot on"><img src="assets/img/panel-lineups.webp" alt="Panel EDS : composer une line-up et l'envoyer sur Discord" width="1280" height="800" loading="lazy"><figcaption>Composer une line-up</figcaption></figure>
             <figure class="shot"><img src="assets/img/panel-inscriptions.webp" alt="Panel EDS : inscriptions en direct par classe" width="1280" height="800" loading="lazy"><figcaption>Inscriptions en direct</figcaption></figure>
           </div>
-          <span class="kicker">PANEL ADMIN + BOT DISCORD</span>
-          <h3>Panel EDS</h3>
-          <p>Connexion avec Discord, inscriptions en direct, line-ups composées puis envoyées sur Discord en un clic : le bot crée les salons des voitures et prévient les pilotes en MP.</p>
+          <div class="projet-infos"><span class="label">Panel admin + bot Discord</span><h3>Panel EDS</h3><p>Connexion avec Discord, inscriptions en direct, line-ups composées puis envoyées sur Discord en un clic : le bot crée les salons des voitures et prévient les pilotes en MP.</p></div>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="section" id="contact" style="padding-top:0">
+  <section class="section" id="process">
     <div class="wrap">
-      <div class="cta reveal">
-        <span class="label">Prêt ?</span>
-        <h2 class="h2">Passe ton projet en 144 Hz</h2>
-        <p>Explique ton projet en deux lignes, on te répond avec un devis clair.</p>
-        <div class="actions">
-          <a class="btn-devis" href="contact.html"><span class="bd-txt">Demander un devis</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
-          <a class="btn btn-ghost" data-discord href="#contact" hidden>Rejoindre le Discord</a>
-        </div>
-        <span class="mail">Formulaire en 1 minute · ou écris à <a href="mailto:contact@144studio.fr">contact@144studio.fr</a></span>
-      </div>
+      <div class="tete"><span class="label">Comment ça marche</span><h2 class="h2">De l'idée à la mise en ligne</h2><p>Quatre étapes, et tu valides chacune avant qu'on passe à la suivante.</p></div>
+      <ol class="etapes">
+        <li class="etape"><span class="num">01</span><h3>Tu nous contactes</h3><p>Via le formulaire de devis, par mail ou sur Discord.</p></li>
+        <li class="etape"><span class="num">02</span><h3>Devis gratuit</h3><p>Tu sais exactement ce que tu paies avant qu'on commence.</p></li>
+        <li class="etape"><span class="num">03</span><h3>Création</h3><p>On construit, tu valides à chaque étape.</p></li>
+        <li class="etape"><span class="num">04</span><h3>En ligne</h3><p>Ton site ou ton bot tourne, et on reste dispo pour la suite.</p></li>
+      </ol>
     </div>
   </section>
 
+  <section class="cta" id="contact">
+    <div class="wrap">
+      <span class="label">Prêt ?</span>
+      <h2 class="h1">Passe ton projet <span class="gris">en 144 Hz.</span></h2>
+      <div class="cta-bas">
+        <a class="btn btn-accent" href="contact.html">Demander un devis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+        <a class="btn" data-discord href="#" hidden>Rejoindre le Discord</a>
+        <span class="petit">Formulaire en 1 minute · ou écris à <a href="mailto:contact@144studio.fr">contact@144studio.fr</a></span>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -219,12 +169,12 @@
     <nav aria-label="Liens du pied de page">
       <a href="pourquoi.html">Pourquoi 144</a>
       <a href="mentions-legales.html">Mentions légales</a>
-      <a data-discord href="#contact" hidden>Discord</a>
+      <a data-discord href="#" hidden>Discord</a>
       <a href="contact.html">Contact</a>
     </nav>
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=202612011200" defer></script>
+<script src="assets/js/main.js?v=202612011500" defer></script>
 </body>
 </html>

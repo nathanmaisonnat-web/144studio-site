@@ -11,7 +11,30 @@ const CONFIG = {
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Bouton « Copier » l'adresse mail
+// Menu burger : plein écran, fermé par le bouton, Échap ou un clic sur un lien
+(function menu() {
+  const bouton = document.querySelector('.burger'), menu = document.getElementById('menu');
+  if (!bouton || !menu) return;
+  const ouvrir = oui => {
+    menu.classList.toggle('ouvert', oui);
+    bouton.setAttribute('aria-expanded', String(oui));
+    bouton.querySelector('.burger-txt').textContent = oui ? 'Fermer' : 'Menu';
+    document.body.classList.toggle('menu-ouvert', oui);
+    if (oui) menu.querySelector('a')?.focus({ preventScroll: true });
+  };
+  bouton.addEventListener('click', () => ouvrir(!menu.classList.contains('ouvert')));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) ouvrir(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('ouvert')) { ouvrir(false); bouton.focus(); } });
+})();
+
+// Trait sous l'en-tête dès qu'on fait défiler
+(function entete() {
+  const top = document.querySelector('.top'); if (!top) return;
+  const maj = () => top.classList.toggle('defile', scrollY > 8);
+  addEventListener('scroll', maj, { passive: true }); maj();
+})();
+
+// Bouton « Copier » (adresse mail, code de devis)
 document.querySelectorAll('[data-copy]').forEach(b => {
   b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copié !'; }
@@ -40,7 +63,7 @@ document.querySelectorAll('[data-copy]').forEach(b => {
   window.onCaptcha144 = () => {
     document.getElementById('captchaBox').hidden = false;
     widget = grecaptcha.render('captcha', {
-      sitekey: cleCaptcha, theme: 'light',
+      sitekey: cleCaptcha, theme: 'dark',
       'expired-callback': () => erreur('La case anti-robot a expiré (au bout de 2 minutes) : coche-la à nouveau juste avant d\'envoyer.')
     });
   };
@@ -80,7 +103,7 @@ document.querySelectorAll('[data-copy]').forEach(b => {
     }
 
     btn.disabled = true;
-    const txt = btn.querySelector('.bd-txt');
+    const txt = btn.querySelector('.btn-txt');
     const label = txt.textContent;
     txt.textContent = 'Envoi en cours…';
     try {
@@ -119,108 +142,9 @@ else if (document.querySelector('[data-discord]') && !document.getElementById('d
   fetch('/api/contact', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => montrerDiscord(c.discord)).catch(() => {});
 }
 
-// Intro « 144 Studio » : compteur 000 → 144, puis le rideau se lève
-(function intro() {
-  const el = document.getElementById('intro');
-  if (!el) return;
-  const root = document.documentElement;
-  if (!root.classList.contains('intro-on')) { el.remove(); return; }
-  const num = document.getElementById('introNum');
-  const t0 = performance.now();
-  num.textContent = '000';
-  const tick = now => {
-    const p = Math.min(1, Math.max(0, (now - t0 - 120) / 720));
-    num.textContent = String(Math.round(144 * (1 - Math.pow(1 - p, 3)))).padStart(3, '0');
-    if (p < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-  let fini = false;
-  const fin = () => { if (fini) return; fini = true; root.classList.remove('intro-on'); el.remove(); };
-  el.addEventListener('animationend', e => { if (e.target === el) fin(); });
-  el.addEventListener('click', fin);
-  document.addEventListener('keydown', fin, { once: true });
-  setTimeout(fin, 2600);
-})();
-
 // Année du pied de page
 const y = document.getElementById('year');
 if (y) y.textContent = new Date().getFullYear();
-
-// Démo du bot dans le haut de page : plusieurs exemples qui s'enchaînent
-(function demo() {
-  const $ = id => document.getElementById(id);
-  const carte = $('demoCarte'), tabs = $('demoTabs');
-  if (!carte || !tabs) return;
-  // t : texte du message, les morceaux entre * * sont en gras
-  const EX = [
-    { nom: 'Inscriptions', heure: '20:58', t: 'Inscription validée pour *Team Alpha*. Rôle « Pilote » attribué, rendez-vous dans #line-up.',
-      titre: 'Course du vendredi · 21:00', l1: 'Inscrits', v1: ['17 / 24', '18 / 24'], l2: 'Catégorie', v2: 'GT3', ok: 'Nouveau pilote inscrit', b: ["S'inscrire", 'Se désinscrire'],
-      aria: 'inscription à une course validée' },
-    { nom: 'Tickets', heure: '14:12', t: 'Ticket *#0142* ouvert par *Lucas* : « Je n\'ai pas reçu mon rôle ». Un membre du staff arrive.',
-      titre: 'Support · Rôles', l1: 'Statut', v1: ['En attente', 'Pris en charge'], l2: 'Priorité', v2: 'Normale', ok: 'Ticket pris en charge par un modérateur', b: ['Fermer le ticket', 'Ajouter un membre'],
-      aria: 'ticket de support ouvert puis pris en charge' },
-    { nom: 'Matchs', heure: '18:30', t: 'Rappel : match de ligue *ce soir à 20:30* contre *Nova Esport*. Confirme ta présence.',
-      titre: 'Ligue · Saison 3 · Journée 7', l1: 'Présents', v1: ['4 / 5', '5 / 5'], l2: 'Vocal', v2: '#match-1', ok: "Tout le monde a confirmé, l'équipe est complète", b: ['Je suis là', 'Absent'],
-      aria: 'rappel de match avec confirmation de présence' },
-    { nom: 'Bienvenue', heure: '09:41', t: 'Bienvenue *Emma* sur le serveur ! Choisis tes jeux pour débloquer les salons.',
-      titre: 'Choisis tes rôles', l1: 'Membres', v1: ['1 247', '1 248'], l2: 'Rôles', v2: 'Valorant, LoL', ok: 'Rôles ajoutés à Emma', b: ['Valorant', 'League of Legends'],
-      aria: 'message de bienvenue avec choix des rôles' },
-    { nom: 'Clubs', heure: '19:05', t: 'Convocation *Seniors A* : match samedi *15:00* au gymnase. Réponds avant jeudi.',
-      titre: 'Championnat régional · J12', l1: 'Disponibles', v1: ['9 / 12', '10 / 12'], l2: 'Covoiturage', v2: '3 places', ok: 'Thomas a confirmé sa présence', b: ['Disponible', 'Indisponible'],
-      aria: 'convocation de match pour un club sportif' },
-    { nom: 'Classements', heure: '23:02', t: 'Classement mis à jour après la course. *Team Alpha* passe en tête !',
-      titre: 'Championnat · Top équipe', l1: 'Points', v1: ['128 pts', '146 pts'], l2: 'Rang', v2: '1er / 14', ok: '+18 points cette semaine', b: ['Voir le classement', 'Mes stats'],
-      aria: 'classement mis à jour automatiquement' }
-  ];
-  tabs.innerHTML = EX.map((e, k) => '<button type="button" data-ex="' + k + '">' + e.nom + '</button>').join('');
-  tabs.hidden = false;
-
-  const remplir = (el, t) => {
-    el.textContent = '';
-    t.split('*').forEach((morceau, k) => {
-      if (!morceau) return;
-      if (k % 2) { const b = document.createElement('b'); b.textContent = morceau; el.appendChild(b); }
-      else el.appendChild(document.createTextNode(morceau));
-    });
-  };
-  const anim = el => { el.classList.remove('fade-in'); void el.offsetWidth; el.classList.add('fade-in'); };
-  let ex = 0, phase = 0, visible = true, timer = null;
-
-  const afficher = (final) => {
-    const e = EX[ex];
-    [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === ex ? 'true' : 'false'));
-    carte.setAttribute('aria-label', 'Exemple de bot Discord : ' + e.aria);
-    $('demoHeure').textContent = "Aujourd'hui à " + e.heure;
-    remplir($('demoTexte'), e.t);
-    $('demoTitre').textContent = e.titre;
-    $('demoL1').textContent = e.l1; $('demoL2').textContent = e.l2; $('demoV2').textContent = e.v2;
-    $('demoV1').textContent = final ? e.v1[1] : e.v1[0];
-    $('demoV1').classList.toggle('up', !!final);
-    $('demoOk').textContent = e.ok; $('demoJoined').hidden = !final;
-    $('demoB1').textContent = e.b[0]; $('demoB2').textContent = e.b[1];
-  };
-
-  const etape = () => {
-    if (phase === 0) { $('demoTyping').hidden = false; $('demoMsg').hidden = true; [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === ex ? 'true' : 'false')); }
-    if (phase === 1) { afficher(false); $('demoTyping').hidden = true; $('demoMsg').hidden = false; anim($('demoMsg')); }
-    if (phase === 2) { $('demoV1').textContent = EX[ex].v1[1]; $('demoV1').classList.add('up'); $('demoJoined').hidden = false; anim($('demoJoined')); }
-    phase++;
-    if (phase > 4) { phase = 0; ex = (ex + 1) % EX.length; }
-  };
-  const lancer = () => { clearInterval(timer); if (!reduceMotion) timer = setInterval(() => { if (visible && !document.hidden) etape(); }, 1400); };
-
-  tabs.addEventListener('click', e => {
-    const b = e.target.closest('[data-ex]');
-    if (!b) return;
-    ex = +b.dataset.ex;
-    if (reduceMotion) { afficher(true); return; }
-    phase = 0; etape(); lancer();
-  });
-  if ('IntersectionObserver' in window) new IntersectionObserver(en => { visible = en[0].isIntersecting; }, { threshold: .2 }).observe(carte);
-
-  afficher(true);
-  if (!reduceMotion) { ex = 1; phase = 0; setTimeout(() => { etape(); lancer(); }, 3500); }
-})();
 
 // Carrousels des réalisations
 document.querySelectorAll('[data-carousel]').forEach(box => {
@@ -249,13 +173,3 @@ document.querySelectorAll('[data-carousel]').forEach(box => {
   if (!reduceMotion) setInterval(() => { if (visible && !hover && !document.hidden) show(i + 1); }, 3200);
 });
 
-// Apparition des blocs au défilement
-const reveals = document.querySelectorAll('.reveal');
-if ('IntersectionObserver' in window && !reduceMotion) {
-  const io = new IntersectionObserver(entries => entries.forEach(e => {
-    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { threshold: .15, rootMargin: '0px 0px -40px 0px' });
-  reveals.forEach(el => io.observe(el));
-} else {
-  reveals.forEach(el => el.classList.add('in'));
-}

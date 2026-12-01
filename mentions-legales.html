@@ -4,28 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mentions légales · 144 Studio</title>
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="Mentions légales du site 144 Studio.">
+<link rel="canonical" href="https://144studio.fr/mentions-legales.html">
+<meta name="theme-color" content="#0B0C0E">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=202612011200">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="144 Studio">
+<meta property="og:title" content="Mentions légales · 144 Studio">
+<meta property="og:description" content="Mentions légales du site 144 Studio.">
+<meta property="og:url" content="https://144studio.fr/mentions-legales.html">
+<meta property="og:image" content="https://144studio.fr/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css?v=202612011500">
 </head>
 <body>
-
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./" aria-label="144 Studio, accueil">
       <span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="brand-word" aria-hidden="true"><b>144</b><small>STUDIO</small></span>
     </a>
-    <nav class="nav" aria-label="Navigation principale">
-      <a class="btn btn-ghost btn-sm" href="./">Retour au site</a>
-    </nav>
+    <div class="top-droite">
+      <a class="btn btn-accent btn-sm" href="contact.html">Demander un devis</a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="burger-txt">Menu</span><span class="burger-icone" aria-hidden="true"><i></i><i></i></span></button>
+    </div>
   </div>
 </header>
 
+<nav class="menu" id="menu" aria-label="Menu principal">
+  <div class="wrap">
+    <div class="menu-liens">
+        <a href="./"><span>01</span>Accueil</a>
+        <a href="./#offres"><span>02</span>Offres</a>
+        <a href="./#realisations"><span>03</span>Réalisations</a>
+        <a href="./#process"><span>04</span>Comment ça marche</a>
+        <a href="pourquoi.html"><span>05</span>Pourquoi 144</a>
+        <a href="contact.html"><span>06</span>Demander un devis</a>
+    </div>
+    <div class="menu-bas">
+      <a href="mailto:contact@144studio.fr">contact@144studio.fr</a>
+      <a data-discord href="#" hidden>Discord</a>
+      <span>Sites web et bots Discord · Dijon</span>
+    </div>
+  </div>
+</nav>
+
 <main class="page">
   <span class="label">Infos légales</span>
-  <h1>Mentions légales</h1>
+  <h1 class="h1">Mentions légales</h1>
 
   <h2>Éditeur du site</h2>
   <p>144 Studio — Nathan Maisonnat<br>
@@ -53,9 +82,16 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span>© 2026 144 Studio</span>
-    <nav aria-label="Liens du pied de page"><a href="./">Accueil</a><a href="pourquoi.html">Pourquoi 144</a><a href="mailto:contact@144studio.fr">Contact</a></nav>
+    <span>© <span id="year">2026</span> 144 Studio · Sites web et bots Discord · Dijon</span>
+    <nav aria-label="Liens du pied de page">
+      <a href="pourquoi.html">Pourquoi 144</a>
+      <a href="mentions-legales.html">Mentions légales</a>
+      <a data-discord href="#" hidden>Discord</a>
+      <a href="contact.html">Contact</a>
+    </nav>
   </div>
 </footer>
+
+<script src="assets/js/main.js?v=202612011500" defer></script>
 </body>
 </html>

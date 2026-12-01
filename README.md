@@ -13,7 +13,7 @@ Site statique : HTML, CSS et un peu de JavaScript. Pas de base de données, pas 
 | `assets/css/style.css` | Styles (couleurs en haut du fichier, dans `:root`) |
 | `assets/js/main.js` | Réglages en haut : adresse mail et lien Discord |
 | `assets/img/` | Captures des réalisations, image de partage `og.png` |
-| `assets/fonts/` | Polices hébergées ici : Inter (tout le site), Unbounded (logo seulement) |
+| `assets/fonts/` | Polices hébergées ici : Inter Tight (titres), Inter (texte), Unbounded (logo seulement) |
 | `deploy/` | Nginx, scripts d'installation, service du formulaire (`contact_server.py`) |
 
 ## Réglages rapides
