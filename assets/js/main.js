@@ -40,7 +40,7 @@ document.querySelectorAll('[data-copy]').forEach(b => {
   window.onCaptcha144 = () => {
     document.getElementById('captchaBox').hidden = false;
     widget = grecaptcha.render('captcha', {
-      sitekey: cleCaptcha, theme: 'dark',
+      sitekey: cleCaptcha, theme: 'light',
       'expired-callback': () => erreur('La case anti-robot a expiré (au bout de 2 minutes) : coche-la à nouveau juste avant d\'envoyer.')
     });
   };
