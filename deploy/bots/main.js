@@ -18,6 +18,7 @@ const { Bot } = require('./lib/discord');
 const web = require('./lib/web');
 const { creerAerocc, importerDepuisEds } = require('./sites/aerocc');
 const { creerHz, creerCle } = require('./sites/hz');
+const { creerNotes } = require('./sites/notes');
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -117,7 +118,9 @@ function servir() {
     }
   });
   serveur.listen(PORT, HOTE, () => console.log(`Bots 144 Studio à l'écoute sur ${HOTE}:${PORT} (${bots.map(b => b.nom).join(', ') || 'aucun jeton : site Aero CC sans Discord'})`));
-  for (const b of bots) lancer(b);
+  // notes de mise à jour (deploy/bots/notes/) : postées par 144Hz une fois connecté
+  const notes = creerNotes({ bot: hz, dossierNotes: path.join(__dirname, 'notes'), dossier: DATA });
+  for (const b of bots) lancer(b).then(() => { if (b === hz) notes.demarrer(); });
   surveillerMiseAJour();
 }
 

@@ -64,6 +64,12 @@ Le contenu public ajoute `?logo=1` à ces logos pour que les navigateurs reprenn
 
 Les prix des livrées sont à deux endroits : `TARIFS` dans `sites/aerocc.js` et dans `livrees.js` du dépôt aerocc-site.
 
+## Notes de mise à jour (144Hz)
+
+Déposer un fichier `.md` dans `deploy/bots/notes/` (mode d'emploi : `notes/LISEZMOI.md`) et l'envoyer sur `main` :
+144Hz le poste **une seule fois** dans le salon indiqué en tête du fichier, en mentionnant les personnes indiquées,
+dans les 5 minutes et sans redémarrage. Il faut `HZ_TOKEN` réglé et 144Hz invité sur le serveur du salon.
+
 ## 144Hz pour un nouveau site
 
 1. Inviter 144Hz sur le Discord du client (lien donné par `node main.js brancher`).
