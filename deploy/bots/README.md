@@ -64,6 +64,13 @@ Le contenu public ajoute `?logo=1` à ces logos pour que les navigateurs reprenn
 
 Les prix des livrées sont à deux endroits : `TARIFS` dans `sites/aerocc.js` et dans `livrees.js` du dépôt aerocc-site.
 
+## Twitch de Corentin
+
+Onglet **Twitch** du panel : chaîne, salon Discord des annonces, mention (personne, @here, @everyone), bouton de test.
+Le bot vérifie toutes les 2 minutes s'il est en live (decapi.me, sans clé ; `TWITCH_SOURCE` pour changer de service) :
+annonce au début du live, message passé en « Live terminé » à la fin (après deux vérifications hors ligne).
+`GET /api/aerocc/live` → `{ live, login, url, titre, jeu, depuis }` pour le bandeau « En live » de l'accueil.
+
 ## Notes de mise à jour (144Hz)
 
 Déposer un fichier `.md` dans `deploy/bots/notes/` (mode d'emploi : `notes/LISEZMOI.md`) et l'envoyer sur `main` :

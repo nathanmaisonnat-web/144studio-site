@@ -12,6 +12,7 @@ const { Fichier } = require('../lib/store');
 const { P, bits, aLaPermission, API } = require('../lib/discord');
 const web = require('../lib/web');
 const { rognerPng } = require('../lib/png');
+const { creerTwitch } = require('./twitch');
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I pour éviter les confusions
 const JOURS = 30;      // durée de validité d'un code pas encore utilisé
@@ -55,6 +56,8 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
 
   // serveur des tickets : AEROCC_GUILD_ID, sinon (bot dédié) le serveur où il est invité
   const serveurTickets = () => env.AEROCC_GUILD_ID || (bot && dedie ? [...bot.guilds][0] || '' : '');
+  // Twitch de Corentin (onglet du panel, annonces de live, bandeau du site) : voir sites/twitch.js
+  const twitch = creerTwitch({ bot, db, save, serveur: serveurTickets, env });
 
   function purge() {
     const limite = Date.now() - GARDE * 864e5, cmds = db().commandes;
@@ -188,7 +191,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
         color: ROSE, title: l.nom.slice(0, 256), url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}`,
         description: [[eq && `**${eq}**`, l.voiture, l.numero && `#${l.numero}`].filter(Boolean).join(' · '), l.description].filter(Boolean).join('\n\n').slice(0, 4000),
         ...(l.image ? { image: { url: absolue(l.image) } } : {}), footer: { text: 'Designed by C · designedbyc.fr' }, timestamp: new Date().toISOString(),
-      }],
+      }, ...(l.images || []).slice(1, 4).map(u => ({ url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}`, image: { url: absolue(u) } }))],
       components: [{ type: 1, components: [
         { type: 2, style: 5, label: 'Voir sur le site', url: `${SITE}/livrees${eq ? `#equipe-${slugEquipe(eq)}` : ''}` },
         { type: 2, style: 5, label: 'Commander la mienne', url: `${SITE}/contact` },
@@ -453,7 +456,10 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       nom: txt(e?.nom, 60), logo: img(e?.logo), fond: hex(e?.fond), couleur: hex(e?.couleur) || '#111111', texte: txt(e?.texte, 400), lien: lien(e?.lien),
     })).filter(e => e.nom && !vus.has(e.nom.toLowerCase()) && vus.add(e.nom.toLowerCase()));
     const livrees = (Array.isArray(b.livrees) ? b.livrees : []).slice(0, 300).map(l => {
-      const o = { nom: txt(l?.nom, 60), voiture: txt(l?.voiture, 60), equipe: txt(l?.equipe, 60), image: img(l?.image), description: String(l?.description ?? '').trim().slice(0, 600) };
+      // plusieurs photos : « images » (la 1re est la photo principale, recopiée dans « image » pour l'existant)
+      const photos = [...new Set((Array.isArray(l?.images) ? l.images : [l?.image]).map(img).filter(Boolean))].slice(0, 10);
+      const o = { nom: txt(l?.nom, 60), voiture: txt(l?.voiture, 60), equipe: txt(l?.equipe, 60), image: photos[0] || '', description: String(l?.description ?? '').trim().slice(0, 600) };
+      if (photos.length > 1) o.images = photos;
       const num = txt(l?.numero, 6).replace(/^#/, ''); if (num) o.numero = num;
       if (l?.vedette) o.vedette = true;
       // visuel de démonstration (livrées d'exemple sans photo)
@@ -501,7 +507,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   // photos qui ne servent plus (remplacées ou supprimées) : effacées au bout de 2 h
   function nettoyerImages(ct) {
     if (!fs.existsSync(IMG)) return;
-    const utilisees = new Set([...ct.equipes.map(e => e.logo), ...ct.livrees.map(l => l.image)].filter(Boolean).map(u => path.basename(u)));
+    const utilisees = new Set([...ct.equipes.map(e => e.logo), ...ct.livrees.flatMap(l => [l.image, ...(l.images || [])])].filter(Boolean).map(u => path.basename(u)));
     for (const f of fs.readdirSync(IMG)) {
       const full = path.join(IMG, f);
       if (!utilisees.has(f) && fs.existsSync(path.join(LOGOS, f))) fs.unlinkSync(path.join(LOGOS, f));
@@ -590,6 +596,12 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       annoncerNouvelles(avant, propre).catch(err => console.error('[Aero CC] annonce des livrées :', err.message));
       return web.json(res, 200, { ok: true, contenu: propre });
     }
+    // --- Twitch : chaîne, salon des annonces, mention ---
+    if (p === '/api/aerocc/admin/twitch' && !post) return web.json(res, 200, { reglages: twitch.reglages(), etat: twitch.public(), salons: await twitch.salons().catch(() => []) });
+    if ((p === '/api/aerocc/admin/twitch' || p === '/api/aerocc/admin/twitch/test') && post) {
+      try { return web.json(res, 200, p.endsWith('/test') ? await twitch.tester() : { ok: true, reglages: await twitch.enregistrer(b), etat: twitch.public() }); }
+      catch (err) { if (!err.status) console.error('[Aero CC] Twitch :', err.message); return web.json(res, err.status || 502, { error: err.status ? err.message : 'Discord a refusé le message, réessaie.' }); }
+    }
     if (p === '/api/aerocc/admin/annoncer' && post) {
       try { return web.json(res, 200, await posterLivree(b)); }
       catch (err) { if (!err.status) console.error('[Aero CC] poster sur Discord :', err.message); return web.json(res, err.status || 502, { error: err.status ? err.message : 'Discord a refusé le message, réessaie.' }); }
@@ -643,6 +655,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       if (p === '/api/aerocc/contenu') { web.json(res, 200, contenuPublic()); return true; }
       if (p.startsWith('/api/aerocc/images/')) { image(res, p); return true; }
       if (p === '/api/aerocc/infos') { web.json(res, 200, { invite: await invitation() }); return true; }
+      if (p === '/api/aerocc/live') { web.json(res, 200, twitch.public()); return true; }
       if (p === '/api/aerocc/commande') { await commande(req, res); return true; }
       return false;
     },
@@ -665,12 +678,13 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       bot.on('membreArrive', m => accueillir(m).catch(err => console.error('[Aero CC] bienvenue :', err.message)));
       bot.on('serveurAjoute', () => installerAccueil().catch(err => console.error('[Aero CC] accueil :', err.message)));
       installerAccueil().catch(err => console.error('[Aero CC] accueil :', err.message));
+      twitch.demarrer();
       setInterval(() => verifierTickets().catch(() => {}), 10 * 60e3).unref();
       if (!serveurTickets()) console.error(`[Aero CC] ${dedie ? 'le bot Aero CC Design n’est encore sur aucun serveur : invite-le sur celui de Corentin' : 'AEROCC_GUILD_ID manquant (serveur des tickets)'}.`);
       else console.log(`[Aero CC] tickets sur le serveur ${serveurTickets()}`);
     },
     // pour les tests
-    _db: db, _accueillir: accueillir,
+    _db: db, _accueillir: accueillir, _twitch: () => twitch,
   };
 }
 

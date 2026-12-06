@@ -265,6 +265,23 @@ test('annonce des nouvelles livrées dans le salon des livrées de Corentin, une
   assert.ok(!journal.slice(n).some(x => x.corps?.embeds?.[0]?.title === 'WRT #46'), 'pas annoncée deux fois');
 });
 
+test('plusieurs photos par livrée : gardées dans l’ordre, la 1re est la principale', async () => {
+  const C = { Cookie: `acc_admin=${cookie}` };
+  const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000', 'hex').toString('base64');
+  const i1 = (await (await appel('/api/aerocc/admin/image', { methode: 'POST', entetes: C, corps: { data: png } })).json()).url;
+  const i2 = (await (await appel('/api/aerocc/admin/image', { methode: 'POST', entetes: C, corps: { data: png } })).json()).url;
+  const enr = await (await appel('/api/aerocc/admin/contenu', { methode: 'POST', entetes: C, corps: { ...global.CONTENU_TEST,
+    livrees: [...global.CONTENU_TEST.livrees, { nom: 'Multi', equipe: 'Wrecked Racing Team', images: [i1, 'javascript:alert(1)', i2, i1] }] } })).json();
+  const l = enr.contenu.livrees.find(x => x.nom === 'Multi');
+  assert.strictEqual(l.image, i1);
+  assert.deepStrictEqual(l.images, [i1, i2], 'adresse piégée retirée, doublon retiré, ordre gardé');
+  // l'annonce automatique montre les photos (embeds regroupés par Discord)
+  const msg = await attendre(() => journal.find(x => x.methode === 'POST' && x.chemin === '/channels/1549494781090988152/messages' && x.corps?.embeds?.[0]?.title === 'Multi'));
+  assert.deepStrictEqual(msg.corps.embeds.map(e => e.image.url), [`https://designedbyc.fr${i1}`, `https://designedbyc.fr${i2}`]);
+  // une seule photo : pas de liste « images »
+  assert.strictEqual(enr.contenu.livrees.find(x => x.nom === 'WRT #46').images, undefined);
+});
+
 test('panel : bouton « Poster sur Discord » (à la demande, même déjà annoncée ou sans photo)', async () => {
   const C = { Cookie: `acc_admin=${cookie}` };
   const poster = corps => appel('/api/aerocc/admin/annoncer', { methode: 'POST', entetes: C, corps });
