@@ -652,6 +652,11 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     async routes(req, res, p) {
       if (!p.startsWith('/api/aerocc/')) return false;
       if (p.startsWith('/api/aerocc/admin/')) { await admin(req, res, p); return true; }
+      // comme sur le site EDS : les données publiques ne s'ouvrent pas directement dans un navigateur
+      // (adresse tapée ou lien depuis un autre site) ; le site de Corentin, lui, les reçoit normalement
+      if (/^\/api\/aerocc\/(contenu|live|infos)$/.test(p) && /^(none|cross-site)$/.test(String(req.headers['sec-fetch-site'] || ''))) {
+        web.envoyer(res, 404, 'text/plain; charset=utf-8', 'Introuvable'); return true;
+      }
       if (p === '/api/aerocc/contenu') { web.json(res, 200, contenuPublic()); return true; }
       if (p.startsWith('/api/aerocc/images/')) { image(res, p); return true; }
       if (p === '/api/aerocc/infos') { web.json(res, 200, { invite: await invitation() }); return true; }

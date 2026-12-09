@@ -71,6 +71,12 @@ Le bot vérifie toutes les 2 minutes s'il est en live (decapi.me, sans clé ; `T
 annonce au début du live, message passé en « Live terminé » à la fin (après deux vérifications hors ligne).
 `GET /api/aerocc/live` → `{ live, login, url, titre, jeu, depuis }` pour le bandeau « En live » de l'accueil.
 
+## Protection des données publiques
+
+Comme sur le site EDS : `/api/aerocc/contenu`, `/api/aerocc/live` et `/api/aerocc/infos` répondent « Introuvable »
+quand on les ouvre directement dans un navigateur (en-tête `Sec-Fetch-Site` à `none` ou `cross-site`).
+Le site de Corentin les reçoit normalement ; la connexion Discord du panel et les photos ne sont pas concernées.
+
 ## Notes de mise à jour (144Hz)
 
 Déposer un fichier `.md` dans `deploy/bots/notes/` (mode d'emploi : `notes/LISEZMOI.md`) et l'envoyer sur `main` :

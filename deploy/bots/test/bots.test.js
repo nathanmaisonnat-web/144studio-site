@@ -188,6 +188,16 @@ test('accueil Discord : message avec « J’ai déjà un code » et « Faire mon
   assert.ok(ch && ch.permission_overwrites.some(o => o.id === CLIENT2), 'salon privé du client');
 });
 
+test('données publiques : pas consultables en direct dans un navigateur, reçues par le site', async () => {
+  for (const chemin of ['/api/aerocc/contenu', '/api/aerocc/live', '/api/aerocc/infos']) {
+    assert.strictEqual((await appel(chemin, { entetes: { 'Sec-Fetch-Site': 'none', 'Sec-Fetch-Dest': 'document' } })).status, 404, chemin + ' tapée dans le navigateur');
+    assert.strictEqual((await appel(chemin, { entetes: { 'Sec-Fetch-Site': 'cross-site' } })).status, 404, chemin + ' depuis un autre site');
+    assert.strictEqual((await appel(chemin, { entetes: { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'empty' } })).status, 200, chemin + ' depuis le site');
+  }
+  // la connexion Discord du panel (navigation depuis discord.com) n'est pas bloquée
+  assert.notStrictEqual((await appel('/api/aerocc/admin/discord', { entetes: { 'Sec-Fetch-Site': 'cross-site' } })).status, 404);
+});
+
 test('panel : connexion Discord avec l’application Aero CC Design', async () => {
   const r1 = await appel('/api/aerocc/admin/discord');
   assert.strictEqual(r1.status, 302);
