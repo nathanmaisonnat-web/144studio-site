@@ -4,17 +4,19 @@ Site statique : HTML, CSS et un peu de JavaScript. Pas de base de données, pas 
 
 ## Fichiers
 
+Comme pour le site EDS, **le code envoyé aux visiteurs est compacté** : on modifie les sources lisibles, puis on construit.
+
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Page d'accueil (offres, étapes, réalisations, contact) |
-| `contact.html` | Page « Demande de devis » : formulaire envoyé dans contact@144studio.fr |
-| `mentions-legales.html` | Mentions légales — **compléter statut/SIRET et adresse** |
-| `404.html` | Page d'erreur |
-| `assets/css/style.css` | Styles (couleurs en haut du fichier, dans `:root`) |
-| `assets/js/main.js` | Réglages en haut : adresse mail et lien Discord |
-| `assets/img/` | Captures des réalisations, image de partage `og.png` |
-| `assets/fonts/` | Polices hébergées ici : Inter Tight (titres), Inter (texte), Unbounded (logo seulement) |
-| `deploy/` | Nginx, scripts d'installation, service du formulaire (`contact_server.py`) |
+| `deploy/site/pages/*.html` | **Sources des pages** (accueil, pourquoi, contact, mentions légales, 404) |
+| `deploy/site/style.css`, `deploy/site/main.js` | **Sources** du style et du script |
+| `deploy/site/construire.js` | Compacte les sources vers les fichiers servis (`npm install` puis `node construire.js` dans `deploy/site/`) |
+| `*.html`, `assets/css/style.css`, `assets/js/main.js` | **Générés** par `construire.js` : ne pas modifier à la main |
+| `assets/img/`, `assets/fonts/` | Images et polices (Inter Tight, Inter, Unbounded pour le logo) |
+| `deploy/` | Nginx, scripts d'installation, services ; jamais servi par le site |
+
+**Protection** (`deploy/nginx-contact.conf`, rechargé tout seul) : un fichier `.js` ou `.css`, ou `/api/contact`, ouvert directement
+dans le navigateur répond « Introuvable » ; les pages les chargent normalement.
 
 ## Réglages rapides
 

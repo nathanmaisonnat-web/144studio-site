@@ -1,0 +1,7 @@
+{
+  "name": "144studio-site-construction",
+  "private": true,
+  "description": "Compacte les sources lisibles de deploy/site/ vers les fichiers servis du site (node construire.js)",
+  "scripts": { "construire": "node construire.js" },
+  "devDependencies": { "terser": "5.36.0" }
+}

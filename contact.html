@@ -18,117 +18,103 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=202612011500">
+<link rel="stylesheet" href="assets/css/style.css?v=5333befd94">
 </head>
 <body>
 <header class="top">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="144 Studio, accueil">
-      <span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="brand-word" aria-hidden="true"><b>144</b><small>STUDIO</small></span>
-    </a>
-    <div class="top-droite">
-      <a class="btn btn-accent btn-sm" href="contact.html">Demander un devis</a>
-      <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="burger-txt">Menu</span><span class="burger-icone" aria-hidden="true"><i></i><i></i></span></button>
-    </div>
-  </div>
+<div class="wrap">
+<a class="brand" href="./" aria-label="144 Studio, accueil">
+<span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+<span class="brand-word" aria-hidden="true"><b>144</b><small>STUDIO</small></span>
+</a>
+<div class="top-droite">
+<a class="btn btn-accent btn-sm" href="contact.html">Devis</a>
+<button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="burger-txt">Menu</span><span class="burger-icone" aria-hidden="true"><i></i><i></i></span></button>
+</div>
+</div>
 </header>
-
 <nav class="menu" id="menu" aria-label="Menu principal">
-  <div class="wrap">
-    <div class="menu-liens">
-        <a href="./"><span>01</span>Accueil</a>
-        <a href="./#offres"><span>02</span>Offres</a>
-        <a href="./#realisations"><span>03</span>Réalisations</a>
-        <a href="./#process"><span>04</span>Comment ça marche</a>
-        <a href="pourquoi.html"><span>05</span>Pourquoi 144</a>
-        <a href="contact.html" aria-current="page"><span>06</span>Demander un devis</a>
-    </div>
-    <div class="menu-bas">
-      <a href="mailto:contact@144studio.fr">contact@144studio.fr</a>
-      <a data-discord href="#" hidden>Discord</a>
-      <span>Sites web et bots Discord · Dijon</span>
-    </div>
-  </div>
+<div class="wrap">
+<div class="menu-liens">
+<a href="./#realisations">Réalisations</a>
+<a href="./#offres">Offres</a>
+<a href="pourquoi.html">Pourquoi 144</a>
+<a href="contact.html" aria-current="page">Contact</a>
+</div>
+<div class="menu-bas">
+<a href="mailto:contact@144studio.fr">contact@144studio.fr</a>
+<a data-discord href="#" hidden>Discord</a>
+<span>Dijon</span>
+</div>
+</div>
 </nav>
-
 <main class="wrap contact">
-  <div class="contact-intro">
-    <span class="label">Contact</span>
-    <h1 class="h1">Demande de devis</h1>
-    <p class="lead">Décris ton projet en quelques lignes. On te répond par mail avec un devis clair, gratuit et sans engagement.</p>
-    <ol class="suite">
-      <li><span>01</span><div><b>Tu envoies ta demande</b><p>Le formulaire arrive directement dans notre boîte mail.</p></div></li>
-      <li><span>02</span><div><b>On en parle</b><p>Par mail ou sur Discord, pour bien cerner ce que tu veux.</p></div></li>
-      <li><span>03</span><div><b>Tu reçois ton devis</b><p>Prix et délai détaillés avant de commencer quoi que ce soit.</p></div></li>
-    </ol>
-    <p class="direct">Tu préfères écrire toi-même ? <a href="mailto:contact@144studio.fr">contact@144studio.fr</a><button class="copy" type="button" data-copy="contact@144studio.fr">Copier</button></p>
-  </div>
-
-  <div class="form-carte">
-    <form id="devis" novalidate>
-      <fieldset class="types">
-        <legend>Ton projet</legend>
-        <label class="type"><input type="radio" name="type" value="Site vitrine" checked><span><b>Site vitrine</b><small>Présenter ton activité</small></span></label>
-        <label class="type"><input type="radio" name="type" value="Pack duo"><span><b>Pack duo</b><small>Site + bot + serveur</small></span></label>
-        <label class="type"><input type="radio" name="type" value="Bot Discord"><span><b>Bot Discord</b><small>Automatiser ton serveur</small></span></label>
-        <label class="type"><input type="radio" name="type" value="Autre"><span><b>Autre</b><small>Une autre idée</small></span></label>
-      </fieldset>
-      <div class="row">
-        <div class="field"><label for="f-nom">Nom ou pseudo <em>*</em></label><input id="f-nom" name="nom" type="text" autocomplete="name" required maxlength="100"></div>
-        <div class="field"><label for="f-email">Mail <em>*</em></label><input id="f-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="toi@exemple.fr"></div>
-      </div>
-      <div class="row">
-        <div class="field"><label for="f-discord">Pseudo Discord <span>(facultatif)</span></label><input id="f-discord" name="discord" type="text" maxlength="60"></div>
-        <div class="field"><label for="f-pourqui">C'est pour…</label>
-          <select id="f-pourqui" name="pour_qui"><option value="">Choisir</option><option>Une équipe esport</option><option>Un streamer</option><option>Un club ou une association</option><option>Une entreprise</option><option>Autre</option></select></div>
-      </div>
-      <div class="row">
-        <div class="field"><label for="f-delai">Délai souhaité</label>
-          <select id="f-delai" name="delai"><option value="">Choisir</option><option>Dès que possible</option><option>Dans le mois</option><option>Pas pressé</option></select></div>
-        <div class="field"><label for="f-budget">Budget indicatif <span>(facultatif)</span></label><input id="f-budget" name="budget" type="text" maxlength="60"></div>
-      </div>
-      <div class="field"><label for="f-lien">Site ou serveur Discord actuel <span>(facultatif)</span></label><input id="f-lien" name="lien" type="text" maxlength="300" placeholder="https://…"></div>
-      <div class="field"><label for="f-message">Décris ton projet <em>*</em></label><textarea id="f-message" name="message" rows="6" required maxlength="5000" placeholder="Ce que tu veux, les pages ou fonctions importantes, des sites que tu aimes…"></textarea></div>
-      <div class="hp" aria-hidden="true"><label for="f-site">Ne pas remplir</label><input id="f-site" name="site_web" type="text" tabindex="-1" autocomplete="off"></div>
-      <div class="captcha-field" id="captchaBox" hidden>
-        <div id="captcha"></div>
-        <span class="petit">Protection anti-robot Google reCAPTCHA · <a class="lien" href="mentions-legales.html#recaptcha">en savoir plus</a></span>
-      </div>
-      <p class="form-msg" id="formMsg" role="alert" hidden></p>
-      <div class="form-foot">
-        <button class="btn btn-accent" type="submit" id="sendBtn"><span class="btn-txt">Envoyer ma demande</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
-        <span class="petit">Tes infos servent uniquement à te répondre.</span>
-      </div>
-    </form>
-
-    <div class="sent" id="sent" hidden tabindex="-1">
-      <div class="sent-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
-      <h2 class="h2">Demande envoyée</h2>
-      <p>Merci ! On revient vers toi rapidement à l'adresse <b id="sentMail"></b>. Pense à regarder tes spams.</p>
-      <div class="code-box" id="codeBox" hidden>
-        <span class="label">Ton code Discord</span>
-        <div class="code-ligne"><b id="codeDevis"></b><button class="copy" type="button" id="copyCode" data-copy="">Copier</button></div>
-        <p>Note-le : si tu rejoins notre Discord, le bot te le demandera et t'ouvrira un salon privé, texte et vocal, rien que pour ton projet. Tu le retrouves aussi dans le mail qu'on vient de t'envoyer.</p>
-        <a class="btn btn-accent" id="btnDiscord" href="#" target="_blank" rel="noopener" hidden>Rejoindre le Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
-      </div>
-      <a class="btn" href="./">Retour à l'accueil</a>
-    </div>
-  </div>
+<div class="contact-intro">
+<h1 class="h1">Demande de devis</h1>
+<p class="lead">Décris ton projet en quelques lignes. Je te réponds par mail avec un devis clair, sans engagement.</p>
+<p class="direct">Tu préfères écrire toi-même ? <a href="mailto:contact@144studio.fr">contact@144studio.fr</a><button class="copy" type="button" data-copy="contact@144studio.fr">Copier</button></p>
+</div>
+<div class="form-carte">
+<form id="devis" novalidate>
+<fieldset class="types">
+<legend>Ton projet</legend>
+<label class="type"><input type="radio" name="type" value="Site vitrine" checked><span><b>Site vitrine</b><small>Présenter ton activité</small></span></label>
+<label class="type"><input type="radio" name="type" value="Pack duo"><span><b>Pack duo</b><small>Site + bot + serveur</small></span></label>
+<label class="type"><input type="radio" name="type" value="Bot Discord"><span><b>Bot Discord</b><small>Automatiser ton serveur</small></span></label>
+<label class="type"><input type="radio" name="type" value="Autre"><span><b>Autre</b><small>Une autre idée</small></span></label>
+</fieldset>
+<div class="row">
+<div class="field"><label for="f-nom">Nom ou pseudo <em>*</em></label><input id="f-nom" name="nom" type="text" autocomplete="name" required maxlength="100"></div>
+<div class="field"><label for="f-email">Mail <em>*</em></label><input id="f-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="toi@exemple.fr"></div>
+</div>
+<div class="row">
+<div class="field"><label for="f-discord">Pseudo Discord <span>(facultatif)</span></label><input id="f-discord" name="discord" type="text" maxlength="60"></div>
+<div class="field"><label for="f-pourqui">C'est pour…</label>
+<select id="f-pourqui" name="pour_qui"><option value="">Choisir</option><option>Une équipe esport</option><option>Un streamer</option><option>Un club ou une association</option><option>Une entreprise</option><option>Autre</option></select></div>
+</div>
+<div class="row">
+<div class="field"><label for="f-delai">Délai souhaité</label>
+<select id="f-delai" name="delai"><option value="">Choisir</option><option>Dès que possible</option><option>Dans le mois</option><option>Pas pressé</option></select></div>
+<div class="field"><label for="f-budget">Budget indicatif <span>(facultatif)</span></label><input id="f-budget" name="budget" type="text" maxlength="60"></div>
+</div>
+<div class="field"><label for="f-lien">Site ou serveur Discord actuel <span>(facultatif)</span></label><input id="f-lien" name="lien" type="text" maxlength="300" placeholder="https://…"></div>
+<div class="field"><label for="f-message">Décris ton projet <em>*</em></label><textarea id="f-message" name="message" rows="6" required maxlength="5000" placeholder="Ce que tu veux, les pages ou fonctions importantes, des sites que tu aimes…"></textarea></div>
+<div class="hp" aria-hidden="true"><label for="f-site">Ne pas remplir</label><input id="f-site" name="site_web" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="captcha-field" id="captchaBox" hidden>
+<div id="captcha"></div>
+<span class="petit">Protection anti-robot Google reCAPTCHA · <a class="lien" href="mentions-legales.html#recaptcha">en savoir plus</a></span>
+</div>
+<p class="form-msg" id="formMsg" role="alert" hidden></p>
+<div class="form-foot">
+<button class="btn btn-accent" type="submit" id="sendBtn"><span class="btn-txt">Envoyer ma demande</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+<span class="petit">Tes infos servent uniquement à te répondre.</span>
+</div>
+</form>
+<div class="sent" id="sent" hidden tabindex="-1">
+<div class="sent-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+<h2 class="h2">Demande envoyée</h2>
+<p>Merci ! On revient vers toi rapidement à l'adresse <b id="sentMail"></b>. Pense à regarder tes spams.</p>
+<div class="code-box" id="codeBox" hidden>
+<span class="label">Ton code Discord</span>
+<div class="code-ligne"><b id="codeDevis"></b><button class="copy" type="button" id="copyCode" data-copy="">Copier</button></div>
+<p>Note-le : si tu rejoins notre Discord, le bot te le demandera et t'ouvrira un salon privé, texte et vocal, rien que pour ton projet. Tu le retrouves aussi dans le mail qu'on vient de t'envoyer.</p>
+<a class="btn btn-accent" id="btnDiscord" href="#" target="_blank" rel="noopener" hidden>Rejoindre le Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+</div>
+<a class="btn" href="./">Retour à l'accueil</a>
+</div>
+</div>
 </main>
-
 <footer class="foot">
-  <div class="wrap">
-    <span>© <span id="year">2026</span> 144 Studio · Sites web et bots Discord · Dijon</span>
-    <nav aria-label="Liens du pied de page">
-      <a href="pourquoi.html">Pourquoi 144</a>
-      <a href="mentions-legales.html">Mentions légales</a>
-      <a data-discord href="#" hidden>Discord</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-  </div>
+<div class="wrap">
+<span>© <span id="year">2026</span> 144 Studio · Sites web et bots Discord · Dijon</span>
+<nav aria-label="Liens du pied de page">
+<a href="pourquoi.html">Pourquoi 144</a>
+<a href="mentions-legales.html">Mentions légales</a>
+<a data-discord href="#" hidden>Discord</a>
+<a href="contact.html">Contact</a>
+</nav>
+</div>
 </footer>
-
-<script src="assets/js/main.js?v=202612011500" defer></script>
+<script src="assets/js/main.js?v=9ce517e56a" defer></script>
 </body>
 </html>
