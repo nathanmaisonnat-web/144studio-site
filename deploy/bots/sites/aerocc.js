@@ -31,7 +31,8 @@ const liste = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean)
 const sha256 = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const tarif = n => (TARIFS.find(t => n >= t.de && (t.a == null || n <= t.a)) || TARIFS[0]).prix;
 const lireCode = s => { const t = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^ACC/, ''); return t.length === 5 ? `ACC-${t}` : null; };
-const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 20) || 'membre';
+// « Flo Veninski » → « flo-veninski » (accents enlevés, tirets entre les mots)
+const joli = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const eph = content => ({ type: 4, data: { content, flags: EPH, allowed_mentions: { parse: [] } } });
 
 const RENOMMER = {
@@ -384,8 +385,18 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
           }, { raison: 'Catégorie des commandes Aero CC' })).id;
         }
         const nomAffiche = i.member.nick || i.member.user.global_name || i.member.user.username;
+        // nom du salon : numéro qui suit les tickets déjà là (002_eds, 003-wrt…) + équipe du devis (sinon le pseudo)
+        const existants = await bot.rest('GET', `/guilds/${g}/channels`).catch(() => []);
+        let max = 0;
+        for (const s of existants || []) {
+          if (s.type !== 0 || s.parent_id !== parent) continue;
+          const m = /^(\d{1,4})(?:[-_ ]|$)/.exec(String(s.name || '').replace(/^[^a-z0-9]+/i, ''));
+          if (m) max = Math.max(max, Number(m[1]));
+        }
+        const d0 = db(); d0.numeroTicket = Math.max(d0.numeroTicket || 0, max) + 1;
+        const base = (joli(c.equipe) || joli(nomAffiche) || 'client').slice(0, 24).replace(/-+$/, '');
         const ch = await bot.rest('POST', `/guilds/${g}/channels`, {
-          name: `🎨┃${code.toLowerCase()}-${slug(nomAffiche)}`, type: 0, parent_id: parent,
+          name: `${c.sujet === 'question' ? '💬' : '🎨'}┃${String(d0.numeroTicket).padStart(3, '0')}-${base}`, type: 0, parent_id: parent,
           topic: `Aero CC Design · ${c.sujet === 'question' ? 'question' : 'commande de livrée'} ${code}`,
           permission_overwrites: [
             { id: g, type: 0, allow: '0', deny: bits(P.VIEW) },

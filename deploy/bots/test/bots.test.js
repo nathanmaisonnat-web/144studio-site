@@ -153,7 +153,7 @@ test('/commande ouvre un salon privé client + Corentin', async () => {
   const cat = [...salons.values()].find(s => s.type === 4);
   assert.strictEqual(cat.name, '🎨 Commandes Aero CC');
   const ch = [...salons.values()].find(s => s.type === 0 && s.parent_id === cat.id);
-  assert.match(ch.name, new RegExp(`^🎨┃${code.toLowerCase()}-client1$`));
+  assert.strictEqual(ch.name, '🎨┃001-team'); // numéro + équipe du devis
   const ids = ch.permission_overwrites.map(o => o.id);
   assert.deepStrictEqual(ids.sort(), [GUILD, ACC.id, CLIENT, CORENTIN].sort());
   const msg = journal.find(x => x.chemin === `/channels/${ch.id}/messages`);
@@ -185,7 +185,7 @@ test('accueil Discord : message avec « J’ai déjà un code » et « Faire mon
   assert.deepStrictEqual(await fenetre('a3', ` ${j.code.toLowerCase()} `, CLIENT2), { type: 5, data: { flags: 64 } });
   const suite = await attendre(() => journal.find(x => x.chemin === `/webhooks/${ACC.id}/a3/messages/@original`));
   assert.match(suite.corps.content, /✅ Ton ticket est ouvert : <#\d+>/);
-  const ch = [...salons.values()].find(s => s.name === `🎨┃${j.code.toLowerCase()}-client2`);
+  const ch = [...salons.values()].find(s => s.name === "🎨┃002-client2"); // numéro suivant + pseudo (pas d’équipe dans ce devis)
   assert.ok(ch && ch.permission_overwrites.some(o => o.id === CLIENT2), 'salon privé du client');
 });
 
