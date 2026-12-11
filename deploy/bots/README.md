@@ -5,7 +5,7 @@ Programme à part, **indépendant d'EDS Bot** (EDS Bot ne sert qu'à EDS). Il to
 
 | Bot | Pour qui | Ce qu'il fait |
 |---|---|---|
-| **Aero CC Design** | Corentin (designedbyc.fr) | devis du site → code `ACC-XXXXX`, MP à Corentin, `/commande` → ticket privé sur son Discord, connexion Discord au panel `/admin/` |
+| **Aero CC Design** | Corentin (designedbyc.fr) | devis du site → code `ACC-XXXXX`, MP à Corentin, `/commande` → ticket privé sur son Discord (renommable par Corentin : bouton « ✏️ Renommer le salon » ou `/renommer`), connexion Discord au panel `/admin/` |
 | **144Hz** | les sites clients **sans bot à eux** | envoie un code de connexion ou un message privé pour le compte d'un site (API avec clé) |
 
 Si un client n'a pas son bot, son site passe par 144Hz. Pour Aero CC : sans `AEROCC_TOKEN`, c'est 144Hz qui gère

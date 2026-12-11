@@ -50,6 +50,7 @@ const fauxDiscord = http.createServer((req, res) => {
     if ((m = /^\/channels\/(\d+)$/.exec(p))) {
       if (!salons.has(m[1])) return r(404, { message: 'Unknown Channel', code: 10003 });
       if (req.method === 'DELETE') { const s = salons.get(m[1]); salons.delete(m[1]); return r(200, s); }
+      if (req.method === 'PATCH') { const s = salons.get(m[1]); if (corps.name) s.name = String(corps.name).toLowerCase(); return r(200, s); }
       return r(200, salons.get(m[1]));
     }
     if ((m = /^\/channels\/(\d+)\/invites$/.exec(p))) return r(200, { code: 'corentin' });
@@ -314,6 +315,31 @@ test('panel : bouton « Poster sur Discord » (à la demande, même déjà annon
   assert.strictEqual(m2.corps.embeds[0].image, undefined, 'sans photo : pas d’image');
 });
 
+
+test('renommer le salon du ticket : bouton et /renommer, réservé à Corentin', async () => {
+  const msg = journal.find(x => x.chemin === `/channels/${global.TICKET}/messages` && x.corps?.components);
+  assert.strictEqual(msg.corps.components[0].components[1].custom_id, `accrename:${code}`);
+  // le client ne peut pas
+  const refus = await (await interaction(ACC, '/api/aerocc/discord', { type: 3, token: 'n0', guild_id: GUILD, channel_id: global.TICKET, channel: { name: 'x' }, member: membre(CLIENT, 'client1'), data: { custom_id: `accrename:${code}` } })).json();
+  assert.match(refus.data.content, /Seul Corentin/);
+  // Corentin : bouton → fenêtre préremplie avec le nom actuel
+  const f = await (await interaction(ACC, '/api/aerocc/discord', { type: 3, token: 'n1', guild_id: GUILD, channel_id: global.TICKET, channel: { name: 'ancien-nom' }, member: membre(CORENTIN, 'aero_cc'), data: { custom_id: `accrename:${code}` } })).json();
+  assert.strictEqual(f.type, 9);
+  assert.strictEqual(f.data.components[0].components[0].value, 'ancien-nom');
+  // fenêtre validée → salon renommé
+  const r = await (await interaction(ACC, '/api/aerocc/discord', { type: 5, token: 'n2', guild_id: GUILD, channel_id: global.TICKET, member: membre(CORENTIN, 'aero_cc'), data: { custom_id: 'accrenameok', components: [{ type: 1, components: [{ custom_id: 'nom', value: '004 WRT' }] }] } })).json();
+  assert.strictEqual(r.type, 5);
+  const s = await attendre(() => journal.find(x => x.chemin.endsWith('/n2/messages/@original')));
+  assert.match(s.corps.content, /Salon renommé : \*\*004-wrt\*\*/);
+  assert.strictEqual(salons.get(global.TICKET).name, '004-wrt');
+  // /renommer nom:... directement
+  await interaction(ACC, '/api/aerocc/discord', { type: 2, token: 'n3', guild_id: GUILD, channel_id: global.TICKET, member: membre(CORENTIN, 'aero_cc'), data: { name: 'renommer', options: [{ name: 'nom', value: '005-eds' }] } });
+  await attendre(() => journal.find(x => x.chemin.endsWith('/n3/messages/@original')));
+  assert.strictEqual(salons.get(global.TICKET).name, '005-eds');
+  // ailleurs que dans un ticket
+  const hors = await (await interaction(ACC, '/api/aerocc/discord', { type: 2, token: 'n4', guild_id: GUILD, channel_id: '500000000000000001', member: membre(CORENTIN, 'aero_cc'), data: { name: 'renommer', options: [] } })).json();
+  assert.match(hors.data.content, /salon d’un ticket/);
+});
 
 test('fermeture du ticket : confirmation puis suppression du salon', async () => {
   const r1 = await (await interaction(ACC, '/api/aerocc/discord', { type: 3, token: 'f1', guild_id: GUILD, channel_id: global.TICKET, member: membre(CLIENT, 'client1'), data: { custom_id: `acclose:${code}` } })).json();

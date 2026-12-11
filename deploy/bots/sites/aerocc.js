@@ -34,6 +34,10 @@ const lireCode = s => { const t = String(s || '').toUpperCase().replace(/[^A-Z0-
 const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 20) || 'membre';
 const eph = content => ({ type: 4, data: { content, flags: EPH, allowed_mentions: { parse: [] } } });
 
+const RENOMMER = {
+  name: 'renommer', type: 1, description: 'Aero CC Design : renomme le salon de ce ticket (Corentin / designers)',
+  options: [{ type: 3, name: 'nom', description: 'Nouveau nom du salon (laisser vide pour ouvrir la fenêtre)', required: false, max_length: 90 }],
+};
 const COMMANDE = {
   name: 'commande', type: 1, description: 'Aero CC Design : ouvre ton ticket de commande avec le code reçu sur le site',
   options: [{ type: 3, name: 'code', description: 'Ton code de ticket, ex. ACC-7K2F9', required: true, max_length: 20 }],
@@ -399,7 +403,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
         const pings = [...d.members.filter(id => id !== uid).map(id => `<@${id}>`), ...d.roles.map(id => `<@&${id}>`)];
         await bot.rest('POST', `/channels/${ch.id}/messages`, {
           content: [...pings, `<@${uid}>`].join(' '), embeds: [e],
-          components: [{ type: 1, components: [{ type: 2, style: 2, label: '🔒 Fermer le ticket', custom_id: `acclose:${code}` }] }],
+          components: [{ type: 1, components: [{ type: 2, style: 2, label: '🔒 Fermer le ticket', custom_id: `acclose:${code}` }, { type: 2, style: 2, label: '✏️ Renommer le salon', custom_id: `accrename:${code}` }] }],
           allowed_mentions: { users: [...new Set([...d.members, uid])], roles: d.roles },
         });
         return { content: `✅ Ton ticket est ouvert : <#${ch.id}>` };
@@ -424,6 +428,42 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
         const nom = (i.member && i.member.user.username) || '?';
         setTimeout(() => bot.rest('DELETE', `/channels/${i.channel_id}`, undefined, { raison: `Ticket ${code} fermé par ${nom}` }).catch(() => {}), 2000);
         return { content: '🔒 Fermeture du ticket…' };
+      },
+    };
+  }
+
+  // ---------- renommer le salon d'un ticket (Corentin, designers, admins du serveur) ----------
+  const peutRenommer = async i => aLaPermission(i.member && i.member.permissions, P.ADMIN) || aLaPermission(i.member && i.member.permissions, P.MANAGE_CHANNELS) || await estDesigner(i.member, i.guild_id);
+  const ticketDuSalon = id => Object.values(db().commandes).find(c => c.ticketId === id) || null;
+  // Discord : minuscules, pas d'espaces dans un salon texte (il le ferait de toute façon), 100 caractères max
+  const nomSalon = s => String(s || '').trim().replace(/\s+/g, '-').slice(0, 100);
+  async function fenetreRenommer(i) {
+    if (!i.guild_id || i.guild_id !== serveurTickets()) return eph('Cette commande ne fonctionne pas sur ce serveur.');
+    if (!ticketDuSalon(i.channel_id)) return eph('Utilise cette commande dans le salon d’un ticket de commande.');
+    if (!await peutRenommer(i)) return eph('Seul Corentin (ou un designer) peut renommer le salon du ticket.');
+    const actuel = (i.channel && i.channel.name) || '';
+    return { type: 9, data: { custom_id: 'accrenameok', title: 'Renommer le salon du ticket', components: [{ type: 1, components: [
+      { type: 4, custom_id: 'nom', label: 'Nouveau nom du salon', style: 1, value: actuel.slice(0, 90), placeholder: 'ex. 004-wrt', min_length: 1, max_length: 90, required: true },
+    ] }] } };
+  }
+  function renommer(i, saisi) {
+    return {
+      ensuite: async () => {
+        if (!await peutRenommer(i)) return { content: 'Seul Corentin (ou un designer) peut renommer le salon du ticket.' };
+        const c = ticketDuSalon(i.channel_id);
+        if (!c) return { content: 'Ce salon n’est pas un ticket de commande.' };
+        const nom = nomSalon(saisi);
+        if (!nom) return { content: 'Indique un nom pour le salon.' };
+        try {
+          const ch = await bot.rest('PATCH', `/channels/${i.channel_id}`, { name: nom }, { raison: `Ticket ${c.code || ''} renommé par ${(i.member && i.member.user.username) || '?'}` });
+          c.nomSalon = ch.name; save();
+          return { content: `✏️ Salon renommé : **${ch.name}**` };
+        } catch (err) {
+          if (err.status === 429) return { content: '⏳ Discord limite à 2 changements de nom toutes les 10 minutes par salon. Réessaie dans quelques minutes.' };
+          if (err.status === 403) return { content: '❌ Le bot n’a pas la permission « Gérer les salons » sur ce salon.' };
+          if (err.status === 400) return { content: '❌ Nom refusé par Discord. Essaie un nom plus simple.' };
+          throw err;
+        }
       },
     };
   }
@@ -664,13 +704,25 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       if (p === '/api/aerocc/commande') { await commande(req, res); return true; }
       return false;
     },
-    commandes: g => (g && g === serveurTickets() ? [COMMANDE] : []),
+    commandes: g => (g && g === serveurTickets() ? [COMMANDE, RENOMMER] : []),
     interaction(i) {
       if (i.type === 2 && i.data && i.data.name === 'commande') return ticket(i);
+      if (i.type === 2 && i.data && i.data.name === 'renommer') {
+        const o = (i.data.options || []).find(x => x.name === 'nom');
+        return o && String(o.value || '').trim() ? (async () => {
+          if (!i.guild_id || i.guild_id !== serveurTickets()) return eph('Cette commande ne fonctionne pas sur ce serveur.');
+          return renommer(i, o.value);
+        })() : fenetreRenommer(i);
+      }
       if (i.type === 3) {
         const [k, code] = String((i.data && i.data.custom_id) || '').split(':');
         if (k === 'acclose' || k === 'accloseok') return fermer(i, k === 'accloseok', code);
         if (k === 'acccode') return fenetreCode();
+        if (k === 'accrename') return fenetreRenommer(i);
+      }
+      if (i.type === 5 && i.data && i.data.custom_id === 'accrenameok') {
+        const champ = (i.data.components || []).flatMap(r => r.components || []).find(c => c.custom_id === 'nom');
+        return renommer(i, (champ && champ.value) || '');
       }
       if (i.type === 5 && i.data && i.data.custom_id === 'acccodeok') { // code collé dans la fenêtre
         const champ = (i.data.components || []).flatMap(r => r.components || []).find(c => c.custom_id === 'code');
