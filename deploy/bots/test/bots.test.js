@@ -254,6 +254,39 @@ test('panel : demandes, réponse dans le ticket, contenu et photos', async () =>
   assert.strictEqual((await appel('/api/aerocc/admin/contenu', { methode: 'POST', entetes: { ...C, 'Content-Type': 'text/plain' }, corps: '{}' })).status, 415);
 });
 
+test('panel : suivi voiture par voiture, paiement, échéance, demande ajoutée à la main', async () => {
+  const C = { Cookie: `acc_admin=${cookie}` };
+  const post = (chemin, corps) => appel('/api/aerocc/admin' + chemin, { methode: 'POST', entetes: C, corps }).then(r => r.json());
+  let { demandes } = await (await appel('/api/aerocc/admin/demandes', { entetes: C })).json();
+  let d = demandes.find(x => x.code === code);
+  assert.strictEqual(d.suivi.length, 3, 'une ligne par voiture (2 + 1 Porsche 963)');
+  assert.ok(d.suivi.every(l => l.voiture === 'Porsche 963' && l.etape === 0));
+  assert.strictEqual(d.prixTotal, 90, 'dernier prix envoyé');
+  // une voiture passe « aperçu envoyé », client prévenu dans son ticket
+  const r1 = await post('/demande', { code, voiture: { id: d.suivi[0].id, etape: 2, note: 'v1', prevenir: true } });
+  assert.strictEqual(r1.prevenu, true);
+  assert.strictEqual(r1.demande.statut, 'accepté');
+  const msg = journal.filter(x => x.chemin === `/channels/${global.TICKET}/messages`).pop();
+  assert.match(msg.corps.embeds[0].title, /Porsche 963 : aperçu envoyé/);
+  // paiement partiel puis complet
+  assert.strictEqual((await post('/demande', { code, paiement: { recu: 40 } })).demande.paiement.statut, 'acompte');
+  assert.strictEqual((await post('/demande', { code, paiement: { recu: 90 } })).demande.paiement.statut, 'payé');
+  assert.strictEqual((await post('/demande', { code, echeance: '2027-01-15' })).demande.echeance, '2027-01-15');
+  // ajout / retrait d'une voiture : le compte suit
+  d = (await post('/demande', { code, ajouterVoiture: 'Ferrari 499P', qte: 1 })).demande;
+  assert.strictEqual(d.nb, 4);
+  d = (await post('/demande', { code, retirerVoiture: d.suivi.find(l => l.voiture === 'Ferrari 499P').id })).demande;
+  assert.strictEqual(d.nb, 3);
+  // toutes livrées → terminé
+  for (const l of d.suivi) d = (await post('/demande', { code, voiture: { id: l.id, etape: 4 } })).demande;
+  assert.strictEqual(d.statut, 'terminé');
+  assert.ok(d.journal.some(j => /terminé/.test(j.texte)));
+  // demande ajoutée à la main
+  const n = (await post('/demande/nouvelle', { nom: 'Team X', source: 'discord', voitures: [{ nom: 'BMW M4 GT3', qte: 2 }], prixFinal: 50 })).demande;
+  assert.match(n.code, /^ACC-/); assert.strictEqual(n.suivi.length, 2); assert.strictEqual(n.prixTotal, 50); assert.strictEqual(n.manuel, true);
+  assert.strictEqual((await post('/demande/supprimer', { code: n.code })).ok, true);
+});
+
 test('annonce des nouvelles livrées dans le salon des livrées de Corentin, une seule fois', async () => {
   const C = { Cookie: `acc_admin=${cookie}` };
   const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000', 'hex').toString('base64');

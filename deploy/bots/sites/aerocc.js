@@ -21,6 +21,9 @@ const SESSION_J = 30;  // session du panel
 // prix PAR VOITURE selon le nombre de voitures : garder les mêmes que TARIFS dans livrees.js (dépôt aerocc-site)
 const TARIFS = [{ de: 1, a: 5, prix: 30 }, { de: 6, a: 9, prix: 27 }, { de: 10, prix: 25 }];
 const STATUTS = ['nouveau', 'en cours', 'devis envoyé', 'accepté', 'terminé', 'refusé'];
+// suivi voiture par voiture (panel) : étapes de chaque livrée, et paiement de la demande
+const ETAPES = ['à faire', 'en dessin', 'aperçu envoyé', 'retouches', 'livrée'];
+const PAIEMENTS = ['non payé', 'acompte', 'payé'];
 const ROSE = 0xff1f49;
 const CATEGORIE = '🎨 Commandes Aero CC';
 const MEMBRE = [P.VIEW, P.SEND, P.HISTORY];
@@ -66,7 +69,10 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
 
   function purge() {
     const limite = Date.now() - GARDE * 864e5, cmds = db().commandes;
-    for (const [code, c] of Object.entries(cmds)) if (!c.ticketId && c.at < limite) delete cmds[code];
+    for (const [code, c] of Object.entries(cmds)) {
+      const suivie = ['accepté', 'terminé'].includes(c.statut) || (c.paiement && c.paiement.recu > 0);
+      if (!c.ticketId && !suivie && c.at < limite) delete cmds[code];
+    }
   }
   const codeValide = c => !!c.userId || c.at >= Date.now() - JOURS * 864e5;
 
@@ -347,6 +353,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     let code;
     do code = 'ACC-' + Array.from({ length: 5 }, () => ALPHA[crypto.randomInt(ALPHA.length)]).join(''); while (cmds[code]);
     cmds[code] = { code, at: now, statut: 'nouveau', ...c };
+    noter(cmds[code], c.nom, 'Demande reçue depuis le site');
     miens.push(now); envois.set(ip, miens);
     if (envois.size > 2000) for (const [k, v] of envois) if (!v.some(t => t > now - 3600e3)) envois.delete(k);
     save();
@@ -406,6 +413,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
           ],
         }, { raison: `Ticket Aero CC ${code}` });
         Object.assign(c, { ticketId: ch.id, guildId: g, userId: uid, ouvert: Date.now() });
+        noter(c, nomAffiche, 'Ticket Discord ouvert');
         delete c.ferme;
         if (!c.statut || c.statut === 'nouveau') c.statut = 'en cours';
         save();
@@ -584,8 +592,34 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     const guild = c.guildId || serveurTickets();
     return { code: c.code, at: c.at, nom: c.nom, email: c.email, sujet: c.sujet, voitures: c.voitures || [], nb: c.nb || 0, prixU: c.prixU || 0,
       equipe: c.equipe || '', couleurs: c.couleurs || '', message: c.message, statut: c.statut || 'nouveau', note: c.note || '', reponses: c.reponses || [],
-      ticket: c.ticketId ? `https://discord.com/channels/${guild}/${c.ticketId}` : '', ticketOuvert: !!c.ticketId, ferme: c.ferme || null, discord: !!c.userId };
+      ticket: c.ticketId ? `https://discord.com/channels/${guild}/${c.ticketId}` : '', ticketOuvert: !!c.ticketId, ferme: c.ferme || null, discord: !!c.userId,
+      suivi: suiviDe(c), prixFinal: c.prixFinal ?? null, prixTotal: prixTotal(c), paiement: c.paiement || { statut: 'non payé', recu: 0 },
+      echeance: c.echeance || '', priorite: !!c.priorite, manuel: !!c.manuel, source: c.source || 'site', journal: (c.journal || []).slice(-100) };
   }
+  // une ligne de suivi par voiture commandée (2 × Porsche 963 → 2 lignes), créée au premier passage
+  function suiviDe(c) {
+    if (c.sujet === 'question') return [];
+    if (!Array.isArray(c.suivi)) {
+      c.suivi = [];
+      for (const v of c.voitures || []) for (let k = 0; k < (v.qte || 1); k++) c.suivi.push({ id: crypto.randomBytes(4).toString('hex'), voiture: v.nom, etape: 0, note: '' });
+    }
+    return c.suivi;
+  }
+  // prix total : prix fixé à la main, sinon le dernier prix envoyé au client, sinon l'estimation du site
+  function prixTotal(c) {
+    if (c.prixFinal != null) return c.prixFinal;
+    const r = [...(c.reponses || [])].reverse().find(x => x.prix);
+    return r ? r.prix : (c.nb || 0) * (c.prixU || 0);
+  }
+  // les voitures de la demande suivent les lignes du suivi (ajout / retrait de voitures)
+  function recompter(c) {
+    const m = new Map();
+    for (const l of c.suivi || []) m.set(l.voiture, (m.get(l.voiture) || 0) + 1);
+    c.voitures = [...m].map(([nom, qte]) => ({ nom, qte }));
+    c.nb = c.voitures.reduce((a, v) => a + v.qte, 0);
+    c.prixU = c.nb ? tarif(c.nb) : 0;
+  }
+  const noter = (c, qui, texte) => { (c.journal ||= []).push({ at: Date.now(), qui, texte }); if (c.journal.length > 200) c.journal.splice(0, c.journal.length - 200); };
 
   const etats = new Map(); // état OAuth → expiration
   const COOKIE = 'Path=/api/aerocc/admin; HttpOnly; Secure; SameSite=Lax';
@@ -634,7 +668,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
       delete db().sessions[sha256(web.cookies(req).acc_admin)]; save();
       return web.json(res, 200, { ok: true }, { 'Set-Cookie': `acc_admin=; ${COOKIE}; Max-Age=0` });
     }
-    if (p === '/api/aerocc/admin/moi') return web.json(res, 200, { nom: moi.nom, statuts: STATUTS, tarifs: TARIFS });
+    if (p === '/api/aerocc/admin/moi') return web.json(res, 200, { nom: moi.nom, statuts: STATUTS, tarifs: TARIFS, etapes: ETAPES, paiements: PAIEMENTS });
 
     // --- contenu du site ---
     if (p === '/api/aerocc/admin/contenu' && !post) return web.json(res, 200, contenu() || {});
@@ -668,10 +702,95 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     const c = cmds[String(b.code || '')];
     if ((p === '/api/aerocc/admin/demande' || p === '/api/aerocc/admin/repondre') && post && !c) return web.json(res, 404, { error: 'Demande introuvable.' });
     if (p === '/api/aerocc/admin/demande' && post) {
-      if (STATUTS.includes(b.statut)) c.statut = b.statut;
+      const qui = moi.nom;
+      if (STATUTS.includes(b.statut) && b.statut !== c.statut) { noter(c, qui, `Statut : ${c.statut || 'nouveau'} → ${b.statut}`); c.statut = b.statut; }
       if (typeof b.note === 'string') c.note = b.note.slice(0, 2000);
+      if (typeof b.echeance === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(b.echeance) && b.echeance !== (c.echeance || '')) {
+        c.echeance = b.echeance; noter(c, qui, b.echeance ? `Échéance : ${b.echeance.split('-').reverse().join('/')}` : 'Échéance retirée');
+      }
+      if (typeof b.priorite === 'boolean') c.priorite = b.priorite;
+      if ('prixFinal' in b) {
+        const v = b.prixFinal === '' || b.prixFinal == null ? null : Math.min(100000, Math.max(0, Math.round(Number(b.prixFinal) * 100) / 100));
+        if (v === null || Number.isFinite(v)) { c.prixFinal = v; noter(c, qui, v === null ? 'Prix : estimation du site' : `Prix fixé : ${v.toLocaleString('fr-FR')} €`); }
+      }
+      if (b.paiement && typeof b.paiement === 'object') {
+        const pa = c.paiement || { statut: 'non payé', recu: 0 };
+        const recu = 'recu' in b.paiement ? Math.min(100000, Math.max(0, Math.round(Number(b.paiement.recu) * 100) / 100 || 0)) : pa.recu;
+        let statut = PAIEMENTS.includes(b.paiement.statut) ? b.paiement.statut : pa.statut;
+        if ('recu' in b.paiement && !b.paiement.statut) statut = recu <= 0 ? 'non payé' : recu >= prixTotal(c) ? 'payé' : 'acompte';
+        if (statut === 'payé' && !('recu' in b.paiement) && recu < prixTotal(c)) c.paiement = { statut, recu: prixTotal(c) };
+        else c.paiement = { statut, recu };
+        if (statut !== pa.statut || c.paiement.recu !== pa.recu) noter(c, qui, `Paiement : ${c.paiement.statut} (${c.paiement.recu.toLocaleString('fr-FR')} € reçus)`);
+        if (c.paiement.recu > 0) c.paiement.date ||= Date.now();
+      }
+      const suivi = suiviDe(c);
+      if (b.ajouterVoiture && c.sujet !== 'question') {
+        const nom = String(b.ajouterVoiture).replace(/\s+/g, ' ').trim().slice(0, 60), qte = Math.min(20, Math.max(1, Math.floor(Number(b.qte) || 1)));
+        if (nom && suivi.length + qte <= 60) {
+          for (let k = 0; k < qte; k++) suivi.push({ id: crypto.randomBytes(4).toString('hex'), voiture: nom, etape: 0, note: '' });
+          recompter(c); noter(c, qui, `Ajout : ${qte > 1 ? qte + ' × ' : ''}${nom}`);
+        }
+      }
+      if (b.retirerVoiture) {
+        const k = suivi.findIndex(l => l.id === b.retirerVoiture);
+        if (k >= 0) { const [l] = suivi.splice(k, 1); recompter(c); noter(c, qui, `Retrait : ${l.voiture}`); }
+      }
+      let annonce = null;
+      if (b.voiture && typeof b.voiture === 'object') {
+        const l = suivi.find(x => x.id === b.voiture.id);
+        if (!l) return web.json(res, 404, { error: 'Voiture introuvable dans cette demande.' });
+        if (typeof b.voiture.note === 'string') l.note = b.voiture.note.slice(0, 300);
+        const e = Number(b.voiture.etape);
+        if (Number.isInteger(e) && e >= 0 && e < ETAPES.length && e !== l.etape) {
+          l.etape = e; l.maj = Date.now(); if (e === ETAPES.length - 1) l.livree = Date.now(); else delete l.livree;
+          noter(c, qui, `${l.voiture} : ${ETAPES[e]}`);
+          if (b.voiture.prevenir) annonce = l;
+          // toutes les voitures livrées → demande terminée ; une voiture commencée → devis accepté
+          if (suivi.length && suivi.every(x => x.etape === ETAPES.length - 1) && c.statut !== 'terminé') { noter(c, qui, `Statut : ${c.statut || 'nouveau'} → terminé`); c.statut = 'terminé'; }
+          else if (e > 0 && ['nouveau', 'en cours', 'devis envoyé'].includes(c.statut || 'nouveau')) { noter(c, qui, `Statut : ${c.statut || 'nouveau'} → accepté`); c.statut = 'accepté'; }
+        }
+      }
       save();
-      return web.json(res, 200, { ok: true, demande: pourPanel(c) });
+      // prévenir le client dans son ticket : « 🎨 Porsche 963 : aperçu envoyé (2/3) »
+      let prevenu = false;
+      if (annonce && c.ticketId && discordOk()) {
+        const faites = suivi.filter(x => x.etape === ETAPES.length - 1).length;
+        const emoji = ['📝', '🎨', '👀', '✏️', '✅'][annonce.etape];
+        try {
+          await bot.rest('POST', `/channels/${c.ticketId}/messages`, { embeds: [{ color: ROSE, title: `${emoji} ${annonce.voiture} : ${ETAPES[annonce.etape]}`,
+            description: `${suivi.length > 1 ? `Avancement de ta commande : **${faites}/${suivi.length}** livrée${faites > 1 ? 's' : ''}.` : ''}${annonce.note ? `\n${annonce.note}` : ''}`.trim() || undefined,
+            footer: { text: `Aero CC Design · ${c.code}` }, timestamp: new Date().toISOString() }] });
+          prevenu = true;
+        } catch (err) { console.error('[Aero CC] suivi Discord :', err.message); }
+      }
+      return web.json(res, 200, { ok: true, demande: pourPanel(c), prevenu });
+    }
+    // demande ajoutée à la main (commande reçue sur Discord, en message privé…)
+    if (p === '/api/aerocc/admin/demande/nouvelle' && post) {
+      const ligne = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+      const nom = ligne(b.nom, 80);
+      if (!nom) return web.json(res, 400, { error: 'Indique au moins le nom du client.' });
+      let code;
+      do code = 'ACC-' + Array.from({ length: 5 }, () => ALPHA[crypto.randomInt(ALPHA.length)]).join(''); while (cmds[code]);
+      const n = { code, at: Date.now(), statut: 'accepté', manuel: true, source: ['discord', 'mp', 'autre'].includes(b.source) ? b.source : 'autre',
+        nom, email: ligne(b.email, 120), sujet: 'commande', equipe: ligne(b.equipe, 80), couleurs: ligne(b.couleurs, 120),
+        message: String(b.message ?? '').replace(/\r/g, '').trim().slice(0, 2000) || '(ajoutée à la main)', voitures: [], nb: 0, prixU: 0, suivi: [] };
+      for (const v of (Array.isArray(b.voitures) ? b.voitures : []).slice(0, 40)) {
+        const vn = ligne(v?.nom, 60), q = Math.min(20, Math.max(0, Math.floor(Number(v?.qte) || 0)));
+        for (let k = 0; vn && k < q && n.suivi.length < 60; k++) n.suivi.push({ id: crypto.randomBytes(4).toString('hex'), voiture: vn, etape: 0, note: '' });
+      }
+      recompter(n);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.echeance || ''))) n.echeance = b.echeance;
+      if (Number(b.prixFinal) > 0) n.prixFinal = Math.min(100000, Math.round(Number(b.prixFinal) * 100) / 100);
+      noter(n, moi.nom, 'Demande ajoutée à la main');
+      cmds[code] = n; save();
+      return web.json(res, 200, { ok: true, demande: pourPanel(n) });
+    }
+    // supprimer une demande (doublon, test…)
+    if (p === '/api/aerocc/admin/demande/supprimer' && post) {
+      if (!c) return web.json(res, 404, { error: 'Demande introuvable.' });
+      delete cmds[c.code]; save();
+      return web.json(res, 200, { ok: true });
     }
     if (p === '/api/aerocc/admin/repondre' && post) {
       const texte = String(b.texte || '').trim().slice(0, 3000);
@@ -689,6 +808,7 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
         } catch (err) { console.error('[Aero CC] réponse Discord :', err.message); return web.json(res, 502, { error: 'Discord n’a pas accepté le message, réessaie.' }); }
       }
       (c.reponses ||= []).push({ at: Date.now(), via, texte, ...(prix ? { prix } : {}) });
+      noter(c, moi.nom, `Réponse ${via === 'discord' ? 'sur Discord' : 'par e-mail'}${prix ? ` · ${prix.toLocaleString('fr-FR')} €` : ''}`);
       if (prix && ['nouveau', 'en cours'].includes(c.statut || 'nouveau')) c.statut = 'devis envoyé';
       else if ((c.statut || 'nouveau') === 'nouveau') c.statut = 'en cours';
       save();
