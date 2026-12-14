@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Espace équipe · LMU France</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070B14">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="adm">
+
+<!-- Connexion -->
+<section class="adm-login" id="vueLogin" hidden>
+  <form class="adm-login-carte" id="formLogin">
+    <a class="logo" href="../" aria-label="Retour au site">
+      <span class="logo-marque" aria-hidden="true"><b>LMU</b><span class="tricolore"><i></i><i></i><i></i></span></span>
+      <span class="logo-texte" aria-hidden="true">France</span>
+    </a>
+    <div>
+      <h1>Espace équipe</h1>
+      <p>Gère le site : pilotes, calendrier, résultats, actualités et candidatures.</p>
+    </div>
+    <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" required></div>
+    <p class="adm-erreur" id="erreurLogin" role="alert" hidden></p>
+    <button class="btn btn-metal" type="submit">Se connecter</button>
+    <p class="adm-demo">Version de présentation · mot de passe : <b>lmufrance</b></p>
+  </form>
+</section>
+
+<!-- Panel -->
+<div class="adm-app" id="vueApp" hidden>
+  <aside class="adm-menu" id="menu">
+    <a class="logo" href="../" target="_blank" rel="noopener" aria-label="Voir le site">
+      <span class="logo-marque" aria-hidden="true"><b>LMU</b><span class="tricolore"><i></i><i></i><i></i></span></span>
+      <span class="logo-texte" aria-hidden="true">Équipe</span>
+    </a>
+    <nav class="adm-nav" id="nav" aria-label="Sections du panel"></nav>
+    <div class="adm-menu-bas">
+      <a class="adm-lien" href="../" target="_blank" rel="noopener">Voir le site <span aria-hidden="true">↗</span></a>
+      <button class="adm-lien" type="button" id="btnSortie">Se déconnecter</button>
+    </div>
+  </aside>
+
+  <div class="adm-principal">
+    <header class="adm-haut">
+      <button class="adm-burger" type="button" id="btnMenu" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i><i></i></button>
+      <div>
+        <p class="label" id="filAriane">Panel</p>
+        <h1 class="adm-titre" id="titre"></h1>
+      </div>
+      <div class="adm-haut-actions" id="actionsHaut"></div>
+    </header>
+    <p class="adm-bandeau-demo">Présentation : les modifications sont enregistrées dans ce navigateur et visibles tout de suite sur le site. <button type="button" id="btnReset">Remettre la démo à zéro</button></p>
+    <main class="adm-contenu" id="contenu"></main>
+  </div>
+</div>
+
+<!-- Tiroir d'édition -->
+<dialog class="adm-tiroir" id="tiroir" aria-labelledby="tiroirTitre">
+  <form id="formTiroir" method="dialog" novalidate>
+    <header class="adm-tiroir-haut">
+      <h2 id="tiroirTitre"></h2>
+      <button class="adm-x" type="button" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="adm-tiroir-corps" id="tiroirCorps"></div>
+    <footer class="adm-tiroir-bas">
+      <button class="adm-suppr" type="button" id="btnSupprimer">Supprimer</button>
+      <span></span>
+      <button class="btn btn-ligne btn-petit" type="button" data-fermer>Annuler</button>
+      <button class="btn btn-metal btn-petit" type="submit" id="btnEnregistrer">Enregistrer</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="../assets/js/donnees.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

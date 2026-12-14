@@ -581,6 +581,15 @@ def televerser(handler, eid, cfg, prevenir_client):
         shutil.rmtree(nouveau, ignore_errors=True)
         sys.stderr.write('Espace client : envoi impossible (%r)\n' % err)
         return _json(handler, 500, {'ok': False, 'erreur': "Impossible d'enregistrer le site sur le serveur."})
+    e, v = _mettre_en_ligne(eid, nouveau, fichiers, taille)
+    if not e:
+        return _json(handler, 404, {'ok': False, 'erreur': 'Espace introuvable.'})
+    par = _prevenir_version(cfg, e, v) if prevenir_client else ''
+    return _json(handler, 200, {'ok': True, 'espace': e, 'prevenu': par})
+
+
+def _mettre_en_ligne(eid, nouveau, fichiers, taille, extra=None):
+    """Le dossier `nouveau` devient l'aperçu de l'espace (l'ancien est gardé pour pouvoir y revenir). Renvoie (espace, version)."""
     site, precedent = _dossier(eid), _dossier(eid, 'precedent')
     shutil.rmtree(precedent, ignore_errors=True)
     if os.path.isdir(site):
@@ -590,7 +599,7 @@ def televerser(handler, eid, cfg, prevenir_client):
         liste = _liste()
         e = next((x for x in liste if x['id'] == eid), None)
         if not e:
-            return _json(handler, 404, {'ok': False, 'erreur': 'Espace introuvable.'})
+            return None, None
         ancienne = e.get('version')
         v = {'n': ((ancienne or {}).get('n') or 0) + 1, 'le': _maintenant(), 'fichiers': fichiers, 'taille': taille}
         if ancienne:
@@ -601,13 +610,110 @@ def televerser(handler, eid, cfg, prevenir_client):
         e.setdefault('retours', []).append({'de': 'studio', 'texte': 'Nouvelle version de l\'aperçu en ligne (v%d).' % v['n'], 'le': v['le'],
                                             'auto': True, 'version': v['n']})
         e['maj'] = v['le']
+        e.update(extra or {})
         _sauver(liste)
-    par = ''
-    if prevenir_client:
-        par = prevenir(cfg, e, ('La première version de ton site est prête : regarde-la dans ton espace client et dis-nous ce que tu en penses.'
-                                if v['n'] == 1 else 'Une nouvelle version de ton site (v%d) est en ligne dans ton espace client.' % v['n']),
-                       titre='👀 Ton site est prêt à être vu' if v['n'] == 1 else '🔄 Nouvelle version de ton site')
-    return _json(handler, 200, {'ok': True, 'espace': e, 'prevenu': par})
+    return e, v
+
+
+def _prevenir_version(cfg, e, v):
+    return prevenir(cfg, e, ('La première version de ton site est prête : regarde-la dans ton espace client et dis-nous ce que tu en penses.'
+                             if v['n'] == 1 else 'Une nouvelle version de ton site (v%d) est en ligne dans ton espace client.' % v['n']),
+                    titre='👀 Ton site est prêt à être vu' if v['n'] == 1 else '🔄 Nouvelle version de ton site')
+
+
+# ---------- Sites déposés dans le dépôt (deploy/espaces/<nom>/) ----------
+# Chaque dossier contient espace.json ({"discord": "pseudo", "nom", "projet", "message", "prevenir"}) et site/ (avec index.html).
+# Au démarrage du service (donc après chaque mise à jour du dépôt), un site nouveau ou modifié devient une nouvelle version
+# de l'espace de ce client (créé s'il n'existe pas). Changer "discord" dans espace.json bascule l'espace sur un autre compte.
+DEPOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'espaces')
+
+
+def _empreinte(dossier):
+    h, n, taille = hashlib.sha256(), 0, 0
+    for racine, dossiers, fichiers in os.walk(dossier):
+        dossiers.sort()
+        for f in sorted(fichiers):
+            p = os.path.join(racine, f)
+            rel = os.path.relpath(p, dossier).replace(os.sep, '/')
+            if IGNORES.search(rel):
+                continue
+            h.update(rel.encode() + b'\0')
+            with open(p, 'rb') as fh:
+                donnees = fh.read()
+            h.update(hashlib.sha256(donnees).digest())
+            n, taille = n + 1, taille + len(donnees)
+    return h.hexdigest(), n, taille
+
+
+def importer_depots(cfg):
+    if not actif() or not os.path.isdir(DEPOTS):
+        return
+    for nom in sorted(os.listdir(DEPOTS)):
+        try:
+            _importer(cfg, nom)
+        except Exception as err:
+            sys.stderr.write('Espace client : dépôt %s non importé (%r)\n' % (nom, err))
+
+
+def _importer(cfg, nom):
+    d = os.path.join(DEPOTS, nom)
+    conf, source = os.path.join(d, 'espace.json'), os.path.join(d, 'site')
+    if not os.path.isfile(conf) or not os.path.isfile(os.path.join(source, 'index.html')):
+        return
+    with open(conf, encoding='utf-8') as f:
+        c = json.load(f)
+    compte = str(c.get('discord') or '').strip().lstrip('@')
+    if not compte:
+        return
+    with _verrou:
+        liste = _liste()
+        e = next((x for x in liste if x.get('depot') == nom), None)
+        if not e:  # espace déjà créé à la main pour ce compte, encore sans site : on le reprend
+            e = next((x for x in liste if not x.get('depot') and not x.get('version') and compte.lower() in
+                      {str((x.get('discord') or {}).get(k) or '').lower() for k in ('id', 'pseudo')}), None)
+            if e:
+                e['depot'] = nom
+                for k in ('projet', 'message'):
+                    if c.get(k) and not e.get(k):
+                        e[k] = str(c[k])[:3000]
+                _sauver(liste)
+    if not e:
+        discord = resoudre_discord(cfg, compte) or {'id': None, 'pseudo': compte.lower(), 'affiche': ''}
+        e = _creer(str(c.get('nom') or nom)[:80], str(c.get('projet') or '')[:120], discord, None, c.get('message') or '')
+        with _verrou:
+            liste = _liste()
+            for x in liste:
+                if x['id'] == e['id']:
+                    x['depot'] = nom
+            _sauver(liste)
+        sys.stderr.write('Espace client : espace « %s » créé pour %s\n' % (e['nom'], compte))
+    elif compte.lower() not in {str((e.get('discord') or {}).get(k) or '').lower() for k in ('id', 'pseudo')}:
+        infos = resoudre_discord(cfg, compte) or {'id': None, 'pseudo': compte.lower(), 'affiche': ''}
+        ancien = _compte(e)
+        with _verrou:
+            liste = _liste()
+            for x in liste:
+                if x['id'] == e['id']:
+                    x['discord'] = infos
+                    e = x
+            _sauver(liste)
+        if ancien and ancien != infos.get('id'):
+            _fermer_sessions_de(ancien)
+        sys.stderr.write('Espace client : espace « %s » basculé sur %s\n' % (e['nom'], compte))
+        if c.get('prevenir', True) and e.get('version'):
+            prevenir(cfg, e, 'Un espace client 144 Studio vient de t\'être ouvert : « %s ». Connecte-toi pour voir le site.' % (e.get('projet') or e['nom']),
+                     titre='🗂️ Ton espace client est prêt')
+    empreinte, fichiers, taille = _empreinte(source)
+    if e.get('depot_empreinte') == empreinte:
+        return
+    nouveau = _dossier(e['id'], 'nouveau')
+    shutil.rmtree(nouveau, ignore_errors=True)
+    os.makedirs(os.path.dirname(nouveau), exist_ok=True)
+    shutil.copytree(source, nouveau, ignore=lambda r, noms: [x for x in noms if IGNORES.search(x)])
+    e, v = _mettre_en_ligne(e['id'], nouveau, fichiers, taille, {'depot_empreinte': empreinte})
+    sys.stderr.write('Espace client : « %s » v%d importée depuis le dépôt\n' % (e['nom'], v['n']))
+    if c.get('prevenir', True):
+        _prevenir_version(cfg, e, v)
 
 
 def apercu_admin(handler, chemin):

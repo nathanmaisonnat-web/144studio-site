@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LMU France · Écurie d'endurance Le Mans Ultimate</title>
+<meta name="description" content="LMU France, écurie d'endurance sur Le Mans Ultimate : Hypercar, LMP2 et LMGT3. Pilotes, calendrier, résultats et recrutement.">
+<meta name="theme-color" content="#070B14">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<div class="bandeau" id="bandeau" hidden>
+  <div class="wrap"><span class="tricolore" aria-hidden="true"><i></i><i></i><i></i></span><span id="bandeauTexte"></span><a href="#recrutement">Postuler <span aria-hidden="true">→</span></a></div>
+</div>
+
+<header class="tete" id="tete">
+  <div class="wrap tete-in">
+    <a class="logo" href="#haut" aria-label="LMU France, accueil">
+      <span class="logo-marque" aria-hidden="true"><b>LMU</b><span class="tricolore"><i></i><i></i><i></i></span></span>
+      <span class="logo-texte" aria-hidden="true">France</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <a href="#equipe">Équipe</a>
+      <a href="#pilotes">Pilotes</a>
+      <a href="#calendrier">Calendrier</a>
+      <a href="#resultats">Résultats</a>
+      <a href="#actualites">Actualités</a>
+      <a href="#recrutement">Recrutement</a>
+    </nav>
+    <div class="tete-droite">
+      <a class="btn btn-metal btn-petit" data-lien="discord" href="#" target="_blank" rel="noopener">Discord</a>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<main id="haut">
+
+  <!-- Accueil -->
+  <section class="hero">
+    <div class="hero-fond" aria-hidden="true"></div>
+    <div class="wrap hero-grille">
+      <div class="hero-texte">
+        <p class="surtitre"><span class="trait"></span>Écurie d'endurance · Le Mans Ultimate</p>
+        <h1 class="hero-titre" id="slogan"></h1>
+        <p class="hero-intro" id="intro"></p>
+        <div class="hero-actions">
+          <a class="btn btn-metal" href="#pilotes">Découvrir l'équipe</a>
+          <a class="btn btn-ligne" data-lien="discord" href="#" target="_blank" rel="noopener">Rejoindre le Discord</a>
+        </div>
+        <dl class="chiffres" id="chiffres"></dl>
+      </div>
+
+      <aside class="prochaine" id="prochaine" aria-label="Prochaine course"></aside>
+    </div>
+  </section>
+
+  <!-- Équipe -->
+  <section class="section" id="equipe">
+    <div class="wrap">
+      <div class="section-tete">
+        <p class="numero">01</p>
+        <div>
+          <h2 class="titre-section">Trois catégories,<br>une seule équipe.</h2>
+          <p class="chapeau">Chaque voiture a son équipage fixe, son capitaine et ses réservistes. La stratégie, les réglages et la préparation sont partagés entre les trois catégories.</p>
+        </div>
+      </div>
+      <div class="classes" id="classes"></div>
+    </div>
+  </section>
+
+  <!-- Pilotes -->
+  <section class="section section-sombre" id="pilotes">
+    <div class="wrap">
+      <div class="section-tete">
+        <p class="numero">02</p>
+        <div>
+          <h2 class="titre-section">Les pilotes</h2>
+          <p class="chapeau" id="pilotesChapeau"></p>
+        </div>
+      </div>
+      <div class="outils">
+        <div class="segments" role="group" aria-label="Filtrer par catégorie" id="filtres"></div>
+        <label class="recherche"><span class="sr-only">Rechercher un pilote</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="recherche" placeholder="Rechercher un pilote" autocomplete="off"></label>
+      </div>
+      <div class="pilotes" id="listePilotes" aria-live="polite"></div>
+
+      <div class="staff-bloc">
+        <h3 class="sous-titre">Encadrement</h3>
+        <ul class="staff" id="staff"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Calendrier -->
+  <section class="section" id="calendrier">
+    <div class="wrap">
+      <div class="section-tete">
+        <p class="numero">03</p>
+        <div>
+          <h2 class="titre-section">Calendrier</h2>
+          <p class="chapeau">Toutes les manches de la saison. Ajoute une course à ton agenda en un clic : l'heure s'adapte à ton fuseau.</p>
+        </div>
+      </div>
+      <div class="cal-outils">
+        <div class="segments" role="group" aria-label="Afficher" id="calFiltres">
+          <button type="button" data-cal="avenir" aria-pressed="true">À venir</button>
+          <button type="button" data-cal="tout" aria-pressed="false">Toute la saison</button>
+        </div>
+      </div>
+      <ol class="cal" id="cal"></ol>
+    </div>
+  </section>
+
+  <!-- Résultats -->
+  <section class="section section-sombre" id="resultats">
+    <div class="wrap">
+      <div class="section-tete">
+        <p class="numero">04</p>
+        <div>
+          <h2 class="titre-section">Résultats</h2>
+          <p class="chapeau" id="saisonChapeau"></p>
+        </div>
+      </div>
+      <div class="res-grille">
+        <dl class="saison" id="saison"></dl>
+        <div class="tableau-cadre">
+          <table class="tableau" id="tableau">
+            <thead><tr><th scope="col">Date</th><th scope="col">Course</th><th scope="col">Voiture</th><th scope="col" class="droite">Position</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Actualités -->
+  <section class="section" id="actualites">
+    <div class="wrap">
+      <div class="section-tete">
+        <p class="numero">05</p>
+        <div><h2 class="titre-section">Actualités</h2></div>
+      </div>
+      <div class="actus" id="actus"></div>
+    </div>
+  </section>
+
+  <!-- Recrutement -->
+  <section class="section section-claire" id="recrutement">
+    <div class="wrap recru">
+      <div class="recru-texte">
+        <p class="numero">06</p>
+        <h2 class="titre-section">Rejoindre<br>LMU France</h2>
+        <p class="chapeau" id="recruStatut"></p>
+        <ul class="attentes">
+          <li><b>Régularité</b><span>Un rythme constant compte plus qu'un tour rapide isolé.</span></li>
+          <li><b>Disponibilité</b><span>Une soirée d'entraînement par semaine et les manches officielles.</span></li>
+          <li><b>Esprit d'équipe</b><span>Briefings, partage des réglages, respect des coéquipiers et des adversaires.</span></li>
+          <li><b>Matériel</b><span>Volant et pédalier, micro pour la radio pendant les courses.</span></li>
+        </ul>
+      </div>
+      <form class="formulaire" id="formRecru" novalidate>
+        <div class="ligne-2">
+          <div class="champ"><label for="fNom">Nom ou pseudo</label><input id="fNom" name="nom" required maxlength="60" autocomplete="nickname"></div>
+          <div class="champ"><label for="fDiscord">Pseudo Discord</label><input id="fDiscord" name="discord" required maxlength="60" autocapitalize="none" spellcheck="false"></div>
+        </div>
+        <div class="champ"><span class="label">Catégorie souhaitée</span>
+          <div class="choix" id="fClasses"></div>
+        </div>
+        <div class="ligne-2">
+          <div class="champ"><label for="fXp">Expérience en endurance</label>
+            <select id="fXp" name="experience"><option>Débutant</option><option selected>Quelques courses</option><option>Régulier en ligue</option><option>Expérimenté (24 h)</option></select></div>
+          <div class="champ"><label for="fDispo">Disponibilités</label>
+            <select id="fDispo" name="dispo"><option>Soirs de semaine</option><option>Week-ends</option><option selected>Les deux</option></select></div>
+        </div>
+        <div class="champ"><label for="fMsg">Quelques mots sur toi</label><textarea id="fMsg" name="message" maxlength="1500" placeholder="Ton parcours en sim racing, tes circuits préférés, ce que tu attends d'une équipe…"></textarea></div>
+        <p class="form-msg" id="formMsg" role="status" hidden></p>
+        <button class="btn btn-nuit" type="submit">Envoyer ma candidature</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Partenaires -->
+  <section class="partenaires">
+    <div class="wrap">
+      <p class="label">Partenaires</p>
+      <ul id="partenaires"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="pied">
+  <div class="wrap pied-in">
+    <div>
+      <a class="logo" href="#haut" aria-label="LMU France">
+        <span class="logo-marque" aria-hidden="true"><b>LMU</b><span class="tricolore"><i></i><i></i><i></i></span></span>
+        <span class="logo-texte" aria-hidden="true">France</span>
+      </a>
+      <p class="pied-texte">Écurie d'endurance sur Le Mans Ultimate depuis <span id="fondation"></span>.</p>
+    </div>
+    <nav class="pied-liens" aria-label="Réseaux">
+      <a data-lien="discord" href="#" target="_blank" rel="noopener">Discord</a>
+      <a data-lien="twitch" href="#" target="_blank" rel="noopener">Twitch</a>
+      <a data-lien="youtube" href="#" target="_blank" rel="noopener">YouTube</a>
+      <a data-lien="mail" href="#">Contact</a>
+    </nav>
+  </div>
+  <div class="wrap pied-bas">
+    <span>© <span id="annee"></span> LMU France</span>
+    <span>Communauté indépendante, non affiliée aux éditeurs du jeu.</span>
+    <a href="admin/">Espace équipe</a>
+  </div>
+</footer>
+
+<dialog class="fiche" id="fiche" aria-labelledby="ficheNom">
+  <div class="fiche-in" id="ficheContenu"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="assets/js/donnees.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@ Réglages (fichier lu au démarrage, jamais dans le dépôt) :
 Le chemin du fichier vient de systemd (LoadCredential) ou du 1er argument.
   python3 contact_server.py --test /etc/144studio-contact.env   → teste la connexion SMTP
 """
-import json, os, re, smtplib, ssl, sys, time, urllib.parse, urllib.request
+import json, os, re, smtplib, ssl, sys, threading, time, urllib.parse, urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -267,6 +267,8 @@ def main():
         print('Connexion SMTP OK (%s:%s, %s)' % (cfg['SMTP_HOST'], cfg['SMTP_PORT'], cfg['SMTP_USER']))
         return
     Contact.cfg = cfg
+    # Sites de clients déposés dans le dépôt (deploy/espaces/) → leur espace client
+    threading.Thread(target=espace144.importer_depots, args=(cfg,), daemon=True).start()
     port = int(os.environ.get('CONTACT_PORT', PORT))
     print('Formulaire de contact prêt sur 127.0.0.1:%d' % port, flush=True)
     ThreadingHTTPServer(('127.0.0.1', port), Contact).serve_forever()

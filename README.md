@@ -73,6 +73,10 @@ Pour montrer un site à un client **avant** sa mise en ligne sur son serveur et 
   et dans son salon projet ; les réponses du Studio lui sont envoyées par 144 Bot.
 - Fichiers : `espace/` (page client), `admin/espaces.js`, serveur `deploy/espace144.py` ; données dans `/var/lib/144studio/`
   (`espaces.json`, `espaces-sessions.json`, `espaces/<id>/`). Rien à installer : actif dès la mise à jour (144 Bot et l'appli doivent être configurés).
+- **Dépôt par le dépôt Git** : `deploy/espaces/<nom>/site/` (le site, avec `index.html`) + `deploy/espaces/<nom>/espace.json`
+  (`discord`, `nom`, `projet`, `message`, `prevenir`). Au redémarrage du service (après chaque mise à jour), le site est importé
+  dans l'espace de ce compte Discord (espace vide repris, sinon créé) ; une nouvelle version n'est créée que si les fichiers ont changé.
+  Changer `discord` bascule l'espace sur un autre compte.
 
 ## Discord 144 Studio et bot 144 Bot
 
