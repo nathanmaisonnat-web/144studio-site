@@ -68,6 +68,8 @@ def enregistrer_demande(champs):
     if not actif():
         return None
     d = dict(champs)
+    # Pseudo Discord tapé dans le formulaire (le champ « discord » sert ensuite au lien avec le membre du serveur)
+    d['discord_pseudo'] = str(d.get('discord') or '').strip().lstrip('@')[:60]
     with _verrou:
         liste = _lire('demandes.json', [])
         codes = {x.get('code') for x in liste}

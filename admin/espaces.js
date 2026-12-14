@@ -159,12 +159,28 @@ const Espaces = (() => {
   document.addEventListener('click', async ev => {
     const o = ev.target.closest('[data-onglet]');
     if (o) { location.hash = o.dataset.onglet === 'espaces' ? 'espaces' : ''; return; }
+    const dd = ev.target.closest('[data-espace-depuis]');
+    if (dd) {
+      const d = demandes.find(x => x.id === dd.dataset.espaceDepuis);
+      const deja = d && espaces.find(e => e.demande === d.id);
+      if (deja) { location.hash = 'e-' + deja.id; return; }
+      location.hash = 'espaces';
+      setTimeout(() => {
+        $('formEspace').hidden = false;
+        $('eDemande').value = d.discord && d.discord.membre ? d.id : '';
+        $('eNom').value = d.nom || ''; $('eProjet').value = d.type || '';
+        $('eCompte').value = d.discord_pseudo || (d.discord && d.discord.pseudo) || '';
+        $('formEspace').dataset.demande = d.id;
+        (($('eCompte').value ? $('eMot') : $('eCompte'))).focus();
+      }, 50);
+      return;
+    }
     const c = ev.target.closest('[data-espace]');
     if (c) { location.hash = 'e-' + c.dataset.espace; return; }
   });
 
   $('btnNouvelEspace').addEventListener('click', () => {
-    const f = $('formEspace'); f.hidden = !f.hidden;
+    const f = $('formEspace'); f.hidden = !f.hidden; delete f.dataset.demande;
     if (!f.hidden) $('eNom').focus();
   });
   $('eDemande').addEventListener('change', ev => {
@@ -180,11 +196,11 @@ const Espaces = (() => {
     b.disabled = true;
     try {
       const j = await api('POST', '/api/admin/espaces/nouveau', {
-        nom: $('eNom').value, projet: $('eProjet').value, discord: $('eCompte').value, demande: $('eDemande').value,
+        nom: $('eNom').value, projet: $('eProjet').value, discord: $('eCompte').value, demande: $('eDemande').value || $('formEspace').dataset.demande || '',
         message: $('eMot').value, prevenir: $('ePrevenir').checked
       });
       espaces.unshift(j.espace);
-      $('formEspace').reset(); $('formEspace').hidden = true;
+      $('formEspace').reset(); $('formEspace').hidden = true; delete $('formEspace').dataset.demande;
       toast('Espace créé' + (j.trouve ? (j.prevenu ? ' · client prévenu sur Discord' : '') : ' · ⚠ compte Discord pas trouvé sur le serveur'));
       location.hash = 'e-' + j.espace.id;
     } catch (err) { toast(err.message); }

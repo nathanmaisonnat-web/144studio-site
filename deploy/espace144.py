@@ -285,6 +285,60 @@ def _espaces_de(compte):
     return [e for e in _liste() if compte and _compte(e) == compte]
 
 
+def _creer(nom, projet, discord, id_demande=None, message=''):
+    with _verrou:
+        liste = _liste()
+        if id_demande:
+            deja = next((x for x in liste if x.get('demande') == id_demande), None)
+            if deja:
+                return deja
+        base = _slug(nom)
+        slug, k = base, 2
+        while any(x['slug'] == slug for x in liste):
+            slug, k = '%s-%d' % (base, k), k + 1
+        e = {'id': secrets.token_hex(5), 'slug': slug, 'nom': nom, 'projet': projet, 'discord': discord,
+             'demande': id_demande, 'statut': 'en préparation', 'message': str(message or '').strip()[:3000],
+             'domaine': '', 'note': '', 'version': None, 'retours': [], 'cree': _maintenant(), 'maj': _maintenant()}
+        liste.insert(0, e)
+        _sauver(liste)
+    return e
+
+
+def _depuis_devis(cfg, texte):
+    """Pas encore d'espace : si ce compte Discord a fait une demande de devis, son espace est ouvert automatiquement."""
+    t = str(texte or '').strip().lstrip('@').strip().lower()
+    if len(t) < 2:
+        return []
+    demandes = [d for d in admin144._lire('demandes.json', []) if d.get('statut') != 'perdu']
+    lie = lambda d: d.get('discord') if isinstance(d.get('discord'), dict) else {}
+    trouvees = [d for d in demandes if t in {str(d.get('discord_pseudo') or '').lower(), str(lie(d).get('pseudo') or '').lower(),
+                                            str(lie(d).get('membre') or '')}]
+    infos = None
+    if not trouvees or not lie(trouvees[0]).get('membre'):
+        infos = resoudre_discord(cfg, t)
+        if infos:
+            deja = [e for e in _liste() if _compte(e) == infos['id']]
+            if deja:  # il a changé de nom d'utilisateur depuis
+                return deja
+            trouvees = trouvees or [d for d in demandes if lie(d).get('membre') == infos['id']]
+    if not trouvees:
+        return []
+    d = trouvees[0]  # la plus récente
+    l = lie(d)
+    if l.get('membre'):
+        discord = {'id': l['membre'], 'pseudo': l.get('pseudo') or (infos or {}).get('pseudo', ''), 'affiche': (infos or {}).get('affiche', ''),
+                   'salon': l.get('salon')}
+    else:
+        discord = dict(infos) if infos else {'id': None, 'pseudo': t, 'affiche': ''}
+    e = _creer(d.get('nom') or t, d.get('type') or '', discord, d.get('id'),
+               "Merci pour ta demande de devis ! Ton projet démarre ici : tu suivras son avancement et tu verras ton site avant sa mise en ligne.")
+    try:
+        admin144.notifier('Espace client ouvert', '%s a ouvert son espace client.' % (d.get('nom') or t), '/admin/#e-' + e['id'])
+    except Exception:
+        pass
+    return [e]
+
+
 def _trouver_compte(texte):
     """Espaces dont le client correspond au pseudo / identifiant tapé."""
     t = str(texte or '').strip().lstrip('@').strip().lower()
@@ -328,10 +382,11 @@ def traiter(handler, methode, cfg):
         if _limite(_envois_ip, ip, 900, 8):
             return _json(handler, 429, {'ok': False, 'erreur': 'Trop de demandes de code. Réessaie dans quelques minutes.'})
         _envois_ip[ip].append(time.time())
-        espaces = _trouver_compte(corps.get('identifiant'))
+        espaces = _trouver_compte(corps.get('identifiant')) or _depuis_devis(cfg, corps.get('identifiant'))
         if not espaces:
-            return _json(handler, 404, {'ok': False, 'erreur': "Aucun espace client n'est relié à ce compte Discord. Tape ton nom d'utilisateur "
-                                                             "Discord (celui sous ton pseudo, sans @), ou écris-nous si ton espace n'est pas encore créé."})
+            return _json(handler, 404, {'ok': False, 'erreur': "Aucune demande de devis ni espace client trouvé pour ce compte Discord. Vérifie ton "
+                                                             "nom d'utilisateur (celui sous ton pseudo, sans @). Si ta demande a été faite sans pseudo "
+                                                             "Discord, rejoins le Discord 144 Studio avec ton code de devis, ou écris-nous."})
         e = espaces[0]
         if not _compte(e):  # pseudo noté à la main, pas encore trouvé sur le serveur : on retente
             infos = resoudre_discord(cfg, e['discord'].get('pseudo'))
@@ -584,7 +639,7 @@ def admin(handler, methode, chemin, corps, cfg):
         if dem and (dem.get('discord') or {}).get('membre'):
             dd = dem['discord']
             discord = {'id': dd['membre'], 'pseudo': dd.get('pseudo', ''), 'affiche': '', 'salon': dd.get('salon')}
-        texte = str(corps.get('discord') or '').strip()[:80]
+        texte = str(corps.get('discord') or (dem or {}).get('discord_pseudo') or '').strip()[:80]
         if not discord and texte:
             discord = resoudre_discord(cfg, texte) or {'id': None, 'pseudo': texte.lstrip('@').lower(), 'affiche': ''}
         if not discord:
@@ -595,17 +650,7 @@ def admin(handler, methode, chemin, corps, cfg):
                 if (d.get('discord') or {}).get('membre') == discord['id']:
                     discord['salon'] = d['discord'].get('salon')
                     break
-        with _verrou:
-            liste = _liste()
-            base = _slug(nom)
-            slug, k = base, 2
-            while any(x['slug'] == slug for x in liste):
-                slug, k = '%s-%d' % (base, k), k + 1
-            e = {'id': secrets.token_hex(5), 'slug': slug, 'nom': nom, 'projet': projet, 'discord': discord,
-                 'demande': (dem or {}).get('id'), 'statut': 'en préparation', 'message': str(corps.get('message') or '').strip()[:3000],
-                 'domaine': '', 'note': '', 'version': None, 'retours': [], 'cree': _maintenant(), 'maj': _maintenant()}
-            liste.insert(0, e)
-            _sauver(liste)
+        e = _creer(nom, projet, discord, (dem or {}).get('id'), corps.get('message'))
         par = ''
         if corps.get('prevenir') and discord.get('id'):
             par = prevenir(cfg, e, 'Ton espace client 144 Studio est ouvert : tu y suivras ton projet%s et tu verras ton site avant sa mise en ligne.\n\n'

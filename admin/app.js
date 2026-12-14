@@ -80,7 +80,7 @@ function rendreDetail(id) {
   if (!d) { location.hash = ''; return; }
   const sujet = encodeURIComponent('Votre demande de devis — 144 Studio');
   const corps = encodeURIComponent(`Bonjour ${d.nom},\n\nMerci pour ta demande (${d.type}).\n\n`);
-  const infos = [['Mail', `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`], ['Discord', esc(d.discord)], ['Pour qui', esc(d.pour_qui)],
+  const infos = [['Mail', `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`], ['Discord', esc(d.discord_pseudo || (d.discord && d.discord.pseudo) || (typeof d.discord === 'string' ? d.discord : ''))], ['Pour qui', esc(d.pour_qui)],
     ['Délai', esc(d.delai)], ['Budget', esc(d.budget)], ['Lien', d.lien ? esc(d.lien) : ''], ['Reçue', esc(quand(d.date))],
     ['Code Discord', d.code ? '<span class="mono" style="color:var(--accent)">' + esc(d.code) + '</span>' : ''],
     ['Sur Discord', d.code ? (d.discord ? 'Oui · salon créé (' + esc(d.discord.pseudo || '') + ')' : 'Pas encore') : '']].filter(x => x[1]);
@@ -96,7 +96,7 @@ function rendreDetail(id) {
       <div class="d-actions">
         <a class="btn-devis" href="mailto:${esc(d.email)}?subject=${sujet}&body=${corps}"><span class="bd-txt">Répondre par mail</span>${FLECHE}</a>
         <button class="btn btn-ghost" type="button" data-copier="${esc(d.email)}">Copier le mail</button>
-        ${d.discord ? `<button class="btn btn-ghost" type="button" data-copier="${esc(d.discord)}">Copier le Discord</button>` : ''}
+        <button class="btn btn-ghost" type="button" data-espace-depuis="${esc(d.id)}">Ouvrir son espace client</button>
       </div>
       <div><p class="titre-bloc">Suivi</p>
         <div class="d-statuts">${statuts.map(s => `<button type="button" data-statut="${esc(s)}" class="${s === d.statut ? 'b-' + cls(s) : ''}" aria-pressed="${s === d.statut}">${esc(s)}</button>`).join('')}</div>
