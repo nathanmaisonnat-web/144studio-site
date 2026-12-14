@@ -127,3 +127,10 @@
   .esp-bulle { max-width: 92%; }
   .esp-tete { margin-bottom: 20px; }
 }
+
+/* Vue Studio (code « voir comme le client » de l'appli 144 Devis) */
+.esp-studio { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; padding: 12px 16px; border: 1px solid var(--accent); background: rgba(184, 255, 59, .07); font-size: 14px; color: var(--gris); }
+.esp-studio b { color: var(--accent); font-family: var(--mono, monospace); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+.esp-studio button { margin-left: auto; background: none; border: 1px solid var(--ligne); color: var(--texte); padding: 6px 12px; font: 500 13px var(--corps); cursor: pointer; }
+.esp-studio button:hover { border-color: var(--texte); }
+.esp-lecture { opacity: .55; pointer-events: none; }

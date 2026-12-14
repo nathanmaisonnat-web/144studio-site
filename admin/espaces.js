@@ -91,7 +91,9 @@ const Espaces = (() => {
           ${e.version ? `<a class="btn btn-ghost" href="${apercu}" target="_blank" rel="noopener">Voir l'aperçu</a>` : ''}
           ${e.version_precedente ? `<button class="btn btn-ghost" type="button" id="eRestaurer">Revenir à la v${e.version_precedente.n}</button>` : ''}
           <a class="btn btn-ghost" href="/espace/" target="_blank" rel="noopener">Page client</a>
+          <button class="btn btn-ghost" type="button" id="eVoirClient">Voir comme le client</button>
         </div>
+        <p class="e-code-studio" id="eCodeStudio" hidden></p>
       </div>
 
       <div class="d-note"><p class="titre-bloc">Le mot du Studio (affiché en haut de son espace)</p>
@@ -231,6 +233,17 @@ const Espaces = (() => {
         const t = $('eReponse').value.trim();
         if (!t) { toast('Écris ta réponse.'); return; }
         return await maj(id, { reponse: t }, 'Réponse envoyée');
+      }
+      if (ev.target.closest('#eVoirClient')) {
+        // Fenêtre ouverte tout de suite (sinon bloquée par le navigateur), puis envoyée sur l'espace avec le code
+        const w = window.open('about:blank', '_blank');
+        const j = await api('POST', '/api/admin/espaces/' + id, { code_studio: true });
+        const code = j.code.slice(0, 3) + ' ' + j.code.slice(3);
+        const p = $('eCodeStudio');
+        p.innerHTML = `Code Studio : <b class="mono">${esc(code)}</b> · valable ${j.minutes} min. Sur un autre appareil (ton téléphone) : 144studio.fr/espace → « Code du Studio ».`;
+        p.hidden = false;
+        if (w) w.location = j.lien; else toast('Fenêtre bloquée : ouvre la page client et tape le code ' + code);
+        return;
       }
       if (ev.target.closest('#eRestaurer')) return await maj(id, { restaurer: true, prevenir: false }, 'Version précédente remise en ligne');
       if (ev.target.closest('#eInfosOk')) {

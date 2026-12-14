@@ -71,6 +71,9 @@ Pour montrer un site à un client **avant** sa mise en ligne sur son serveur et 
 - Il y voit l'avancement (en préparation → aperçu prêt → retours en cours → validé → en ligne), le mot du Studio, l'aperçu
   (ordinateur, tablette, téléphone, plein écran), envoie ses retours et valide son site. Chaque retour arrive en notification
   et dans son salon projet ; les réponses du Studio lui sont envoyées par 144 Bot.
+- **Voir comme le client** (bouton dans un espace de l'appli) : ouvre son espace tel qu'il le voit, en lecture seule (aucun retour ni
+  validation envoyé en son nom), sans rien envoyer sur Discord. Un code à 6 chiffres s'affiche aussi pour l'ouvrir sur un autre appareil
+  (`/espace/` → « Code du Studio ») ; valable 10 minutes, une seule fois.
 - Fichiers : `espace/` (page client), `admin/espaces.js`, serveur `deploy/espace144.py` ; données dans `/var/lib/144studio/`
   (`espaces.json`, `espaces-sessions.json`, `espaces/<id>/`). Rien à installer : actif dès la mise à jour (144 Bot et l'appli doivent être configurés).
 - **Dépôt par le dépôt Git** : `deploy/espaces/<nom>/site/` (le site, avec `index.html`) + `deploy/espaces/<nom>/espace.json`

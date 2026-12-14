@@ -11,7 +11,7 @@
 <link rel="preload" href="../assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/style.css?v=5333befd94">
-<link rel="stylesheet" href="espace.css?v=1">
+<link rel="stylesheet" href="espace.css?v=2">
 </head>
 <body class="esp-body">
 <header class="top">
@@ -53,10 +53,11 @@
         <p class="esp-msg" id="msgPseudo" role="alert" hidden></p>
         <button class="btn btn-accent esp-plein" type="submit" id="btnCode">Recevoir mon code
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+        <div class="esp-liens"><span></span><button type="button" id="btnStudio">Code du Studio</button></div>
       </form>
 
       <form id="formCode" novalidate hidden>
-        <p class="esp-titre">Code reçu sur Discord</p>
+        <p class="esp-titre" id="titreCode">Code reçu sur Discord</p>
         <p class="esp-envoye" id="envoye"></p>
         <div class="field">
           <label for="code">Code à 6 chiffres</label>
@@ -86,6 +87,8 @@
         <span class="esp-statut" id="eStatut"></span>
       </div>
     </div>
+
+    <p class="esp-studio" id="bandeauStudio" hidden><b>Vue Studio</b> Tu vois l'espace exactement comme le client, en lecture seule : rien n'est envoyé en son nom. <button type="button" id="btnQuitterStudio">Quitter</button></p>
 
     <ol class="esp-frise" id="frise" aria-label="Avancement du projet"></ol>
 
@@ -143,6 +146,6 @@
 </main>
 
 <div class="esp-toast" id="toast" role="status" hidden></div>
-<script src="espace.js?v=1" defer></script>
+<script src="espace.js?v=2" defer></script>
 </body>
 </html>

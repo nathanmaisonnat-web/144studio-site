@@ -132,3 +132,7 @@ body.app textarea, body.app .field input, body.app .field select { font-family: 
 .e-msg div b { color: var(--texte); }
 .e-msg p { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-top: 2px; }
 @media (max-width: 520px) { .e-deux { grid-template-columns: 1fr; } .e-msg { max-width: 95%; } }
+
+/* Code « Voir comme le client » (espace client) */
+.e-code-studio { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--accent, #B8FF3B); font-size: 14px; color: var(--gris, #9a9a9a); }
+.e-code-studio b { color: var(--accent, #B8FF3B); font-size: 18px; letter-spacing: 2px; }

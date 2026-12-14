@@ -15,7 +15,7 @@
   const lire = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 
-  let etat = { espaces: [], etapes: [], pseudo: '', actif: null, appareil: lire('esp-appareil') || (window.innerWidth < 700 ? 'tel' : 'ordi'), identifiant: '' };
+  let etat = { espaces: [], etapes: [], pseudo: '', studio: false, codeStudio: false, actif: null, appareil: lire('esp-appareil') || (window.innerWidth < 700 ? 'tel' : 'ordi'), identifiant: '' };
 
   async function api(methode, url, corps) {
     const r = await fetch(url, {
@@ -73,6 +73,7 @@
       $('envoye').innerHTML = j.par === 'salon'
         ? `Tes messages privés sont fermés : <b>144 Bot</b> a posté le code dans ton salon projet sur le Discord 144 Studio.`
         : `<b>144 Bot</b> vient de t'envoyer un code en message privé sur Discord${j.pseudo ? ` (compte <b>${esc(j.pseudo)}</b>)` : ''}.`;
+      modeCode(false);
       $('formPseudo').hidden = true; $('formCode').hidden = false;
       $('code').value = ''; $('code').focus();
       attendreRenvoi(45);
@@ -83,8 +84,19 @@
 
   $('formPseudo').addEventListener('submit', e => { e.preventDefault(); demanderCode($('btnCode')); });
   $('btnRenvoyer').addEventListener('click', () => demanderCode($('btnRenvoyer')));
+  function modeCode(studio) {
+    etat.codeStudio = studio;
+    $('titreCode').textContent = studio ? 'Code du Studio' : 'Code reçu sur Discord';
+    $('btnRenvoyer').hidden = studio;
+    $('btnChanger').textContent = studio ? 'Retour' : 'Changer de compte';
+    if (studio) $('envoye').textContent = "Tape le code affiché dans l'appli 144 Devis (bouton « Voir comme le client »).";
+  }
+  $('btnStudio').addEventListener('click', () => {
+    modeCode(true); msg('msgPseudo', ''); msg('msgCode', '');
+    $('formPseudo').hidden = true; $('formCode').hidden = false; $('code').value = ''; $('code').focus();
+  });
   $('btnChanger').addEventListener('click', () => {
-    $('formCode').hidden = true; $('formPseudo').hidden = false; msg('msgCode', ''); $('pseudo').select();
+    $('formCode').hidden = true; $('formPseudo').hidden = false; msg('msgCode', ''); modeCode(false); $('pseudo').select();
   });
   $('code').addEventListener('input', e => {
     const c = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -97,7 +109,7 @@
     if (code.length !== 6) { msg('msgCode', 'Le code fait 6 chiffres.'); return; }
     $('btnConnexion').disabled = true;
     try {
-      await api('POST', '/api/espace/connexion', { identifiant: etat.identifiant, code });
+      await api('POST', '/api/espace/connexion', etat.codeStudio ? { code, studio: true } : { identifiant: etat.identifiant, code });
       msg('msgCode', '');
       await charger(true);
     } catch (err) {
@@ -106,12 +118,14 @@
     } finally { $('btnConnexion').disabled = false; }
   });
 
+  $('btnQuitterStudio').addEventListener('click', () => $('btnSortie').click());
   $('btnSortie').addEventListener('click', async () => {
     try { await api('POST', '/api/espace/deconnexion', {}); } catch { }
     etat.espaces = [];
     $('frame').removeAttribute('src');
-    $('formCode').hidden = true; $('formPseudo').hidden = false;
+    $('formCode').hidden = true; $('formPseudo').hidden = false; modeCode(false);
     vue('connexion');
+    if (etat.studio) { etat.studio = false; window.close(); }
   });
 
   // ---------- Espace ----------
@@ -122,6 +136,7 @@
     etat.espaces = j.espaces || [];
     etat.etapes = j.etapes || Object.keys(ETIQUETTES);
     etat.pseudo = j.pseudo || '';
+    etat.studio = !!j.studio;
     if (!etat.espaces.some(e => e.id === etat.actif)) etat.actif = (etat.espaces.find(e => e.id === lire('esp-actif')) || etat.espaces[0] || {}).id;
     vue('espace');
     rendre(premier);
@@ -130,7 +145,10 @@
   function rendre(recharger) {
     const e = espace();
     if (!e) return;
-    $('qui').innerHTML = `Connecté : <b>${esc(etat.pseudo)}</b>`;
+    $('qui').innerHTML = etat.studio ? `Vue Studio : <b>${esc(etat.pseudo)}</b>` : `Connecté : <b>${esc(etat.pseudo)}</b>`;
+    $('bandeauStudio').hidden = !etat.studio;
+    $('formRetour').classList.toggle('esp-lecture', etat.studio);
+    $('blocValider').classList.toggle('esp-lecture', etat.studio);
     $('eLabel').textContent = 'Espace client · ' + e.nom;
     $('eTitre').textContent = e.projet || e.nom;
     $('eStatut').textContent = e.statut;
@@ -244,5 +262,12 @@
 
   // ---------- Démarrage ----------
   $('pseudo').value = lire('esp-pseudo') || '';
-  charger(true).catch(() => { vue('connexion'); });
+  // Lien « Voir comme le client » de l'appli : /espace/#studio=123456
+  const lienStudio = (location.hash.match(/^#studio=([A-Za-z0-9_-]{20,64})$/) || [])[1];
+  if (lienStudio) {
+    history.replaceState(null, '', location.pathname);
+    api('POST', '/api/espace/connexion', { jeton: lienStudio, studio: true })
+      .then(() => charger(true))
+      .catch(err => { vue('connexion'); $('btnStudio').click(); msg('msgCode', err.message); });
+  } else charger(true).catch(() => { vue('connexion'); });
 })();

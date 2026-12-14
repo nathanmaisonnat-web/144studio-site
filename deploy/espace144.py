@@ -23,6 +23,7 @@ STATUTS = ['en préparation', 'aperçu prêt', 'retours en cours', 'validé', 'e
 COOKIE = 'e144'
 SESSION_DUREE = 30 * 24 * 3600
 CODE_DUREE = 10 * 60
+STUDIO_DUREE = 12 * 3600
 MAX_ENVOI = 60 * 1024 * 1024          # zip envoyé depuis l'appli
 MAX_DECOMPRESSE = 300 * 1024 * 1024   # contenu du zip une fois décompressé
 MAX_FICHIERS = 4000
@@ -31,6 +32,7 @@ VERT = 0xB8FF3B
 IGNORES = re.compile(r'(^|/)(__MACOSX|\.git|\.DS_Store|Thumbs\.db|desktop\.ini)(/|$)')
 
 _verrou = threading.Lock()
+_codes_studio = {}  # empreinte du code → {'compte', 'espace', 'exp'} (codes « voir comme le client » de l'appli)
 _codes = {}        # identifiant Discord → {'h': empreinte du code, 'exp', 'essais', 'envois': [horodatages]}
 _envois_ip = {}    # ip → [horodatages des demandes de code]
 _echecs_ip = {}    # ip → [horodatages des codes faux]
@@ -176,23 +178,43 @@ def _jeton(handler):
     return c[COOKIE].value if COOKIE in c else ''
 
 
-def _session(handler):
-    """Identifiant Discord du client connecté, ou ''."""
+def _infos_session(handler):
     j = _jeton(handler)
     if not j:
-        return ''
+        return None
     s = admin144._lire('espaces-sessions.json', {}).get(hashlib.sha256(j.encode()).hexdigest())
-    return s['compte'] if s and s.get('exp', 0) > time.time() else ''
+    return s if s and s.get('exp', 0) > time.time() else None
 
 
-def _ouvrir_session(compte):
+def _session(handler):
+    """Identifiant Discord du client connecté, ou ''."""
+    s = _infos_session(handler)
+    return s['compte'] if s else ''
+
+
+def _ouvrir_session(compte, studio=False, espace=None):
+    """studio=True : le Studio regarde l'espace comme le client (code donné par l'appli), en lecture seule, 12 h."""
     j = secrets.token_urlsafe(32)
     t = time.time()
+    duree = STUDIO_DUREE if studio else SESSION_DUREE
     with _verrou:
         sessions = {k: v for k, v in admin144._lire('espaces-sessions.json', {}).items() if v.get('exp', 0) > t}
-        sessions[hashlib.sha256(j.encode()).hexdigest()] = {'compte': compte, 'exp': t + SESSION_DUREE}
+        sessions[hashlib.sha256(j.encode()).hexdigest()] = dict({'compte': compte, 'exp': t + duree}, **({'studio': True, 'espace': espace} if studio else {}))
         admin144._ecrire('espaces-sessions.json', sessions)
-    return '%s=%s; Path=/; Max-Age=%d; HttpOnly; Secure; SameSite=Lax' % (COOKIE, j, SESSION_DUREE)
+    return '%s=%s; Path=/; Max-Age=%d; HttpOnly; Secure; SameSite=Lax' % (COOKIE, j, duree)
+
+
+def code_studio(e):
+    """Code à 6 chiffres à taper + lien direct (chacun 10 min, une seule fois) qui ouvrent l'espace de ce client, vu comme lui,
+    sans rien envoyer sur Discord."""
+    code, jeton = '%06d' % secrets.randbelow(1000000), secrets.token_urlsafe(24)
+    t = time.time()
+    with _verrou:
+        for k in [k for k, v in _codes_studio.items() if v['exp'] < t]:
+            _codes_studio.pop(k, None)
+        for x in (code, jeton):
+            _codes_studio[hashlib.sha256(x.encode()).hexdigest()] = {'compte': _compte(e), 'espace': e['id'], 'exp': t + CODE_DUREE}
+    return code, jeton
 
 
 def _fermer_session(handler):
@@ -281,8 +303,9 @@ def _limite(tab, cle, fenetre, maxi):
     return len(l) >= maxi
 
 
-def _espaces_de(compte):
-    return [e for e in _liste() if compte and _compte(e) == compte]
+def _espaces_de(compte, s=None):
+    """Espaces visibles par la session : ceux du compte Discord (ou, vue Studio d'un client pas encore trouvé sur Discord, cet espace)."""
+    return [e for e in _liste() if (compte and _compte(e) == compte) or (s and s.get('studio') and not compte and e['id'] == s.get('espace'))]
 
 
 def _creer(nom, projet, discord, id_demande=None, message=''):
@@ -355,9 +378,9 @@ def traiter(handler, methode, cfg):
 
     m = re.fullmatch(r'/espace/apercu/([a-z0-9-]{1,40})(/.*)?', chemin)
     if m and methode == 'GET':
-        compte = _session(handler)
-        e = next((x for x in _liste() if x['slug'] == m.group(1)), None)
-        if not compte or not e or _compte(e) != compte:
+        s = _infos_session(handler)
+        e = next((x for x in _espaces_de(s['compte'], s) if x['slug'] == m.group(1)), None) if s else None
+        if not e:
             return _page(handler, 403, 'Connexion nécessaire', 'Ouvre ton <a style="color:#B8FF3B" href="/espace/">espace client</a> pour voir cet aperçu.')
         if m.group(2) is None:
             handler.send_response(301)
@@ -429,9 +452,18 @@ def traiter(handler, methode, cfg):
     if chemin == '/api/espace/connexion' and methode == 'POST':
         if _limite(_echecs_ip, ip, 900, 15):
             return _json(handler, 429, {'ok': False, 'erreur': 'Trop de codes faux. Réessaie dans 15 minutes.'})
+        code = re.sub(r'\D', '', str(corps.get('code') or ''))
+        if corps.get('studio'):  # code ou lien « voir comme le client » donné par l'appli 144 Devis
+            if corps.get('jeton'):
+                code = re.sub(r'[^A-Za-z0-9_-]', '', str(corps['jeton']))[:64]
+            with _verrou:
+                c = _codes_studio.pop(hashlib.sha256(code.encode()).hexdigest(), None)
+            if not c or c['exp'] < time.time():
+                _echecs_ip[ip].append(time.time())
+                return _json(handler, 401, {'ok': False, 'erreur': 'Code Studio faux ou expiré : génère-en un nouveau dans l\'appli 144 Devis.'})
+            return _json(handler, 200, {'ok': True}, cookie=_ouvrir_session(c['compte'], studio=True, espace=c['espace']))
         espaces = _trouver_compte(corps.get('identifiant'))
         uid = _compte(espaces[0]) if espaces else ''
-        code = re.sub(r'\D', '', str(corps.get('code') or ''))
         with _verrou:
             c = _codes.get(uid) if uid else None
             bon = bool(c and c.get('h') and c['exp'] > time.time() and c['essais'] < 5
@@ -448,24 +480,27 @@ def traiter(handler, methode, cfg):
             return _json(handler, 401, {'ok': False, 'erreur': 'Code expiré ou plus valable : demande un nouveau code.', 'expire': True})
         return _json(handler, 200, {'ok': True}, cookie=_ouvrir_session(uid))
 
-    compte = _session(handler)
-    if not compte:
+    s = _infos_session(handler)
+    compte = s['compte'] if s else ''
+    if not s or not _espaces_de(compte, s):
+        if s:
+            _fermer_session(handler)
         return _json(handler, 401, {'ok': False, 'erreur': 'Connexion nécessaire.'})
+    studio = bool(s.get('studio'))
 
     if chemin == '/api/espace/deconnexion' and methode == 'POST':
         _fermer_session(handler)
         return _json(handler, 200, {'ok': True}, cookie='%s=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax' % COOKIE)
 
     if chemin == '/api/espace/moi' and methode == 'GET':
-        espaces = _espaces_de(compte)
-        if not espaces:
-            _fermer_session(handler)
-            return _json(handler, 401, {'ok': False, 'erreur': 'Connexion nécessaire.'})
+        espaces = _espaces_de(compte, s)
         d = espaces[0].get('discord') or {}
-        return _json(handler, 200, {'ok': True, 'pseudo': d.get('affiche') or d.get('pseudo') or '', 'etapes': STATUTS,
+        return _json(handler, 200, {'ok': True, 'pseudo': d.get('affiche') or d.get('pseudo') or '', 'etapes': STATUTS, 'studio': studio,
                                     'espaces': [pour_client(e) for e in espaces]})
 
     if chemin in ('/api/espace/retour', '/api/espace/valider') and methode == 'POST':
+        if studio:
+            return _json(handler, 403, {'ok': False, 'erreur': 'Vue Studio : lecture seule, rien n\'est envoyé au nom du client.'})
         valider = chemin.endswith('valider')
         texte = str(corps.get('texte') or '').strip()[:4000]
         if not valider and len(texte) < 2:
@@ -765,6 +800,12 @@ def admin(handler, methode, chemin, corps, cfg):
         return _json(handler, 200, {'ok': True, 'espace': e, 'prevenu': par, 'trouve': bool(discord.get('id'))})
 
     m = re.fullmatch(r'/api/admin/espaces/([0-9a-f]{10})', chemin)
+    if m and methode == 'POST' and corps.get('code_studio'):
+        e = next((x for x in _liste() if x['id'] == m.group(1)), None)
+        if not e:
+            return _json(handler, 404, {'ok': False, 'erreur': 'Espace introuvable.'})
+        code, jeton = code_studio(e)
+        return _json(handler, 200, {'ok': True, 'code': code, 'lien': '/espace/#studio=' + jeton, 'minutes': CODE_DUREE // 60})
     if m and methode == 'POST':
         a_prevenir = []
         with _verrou:
