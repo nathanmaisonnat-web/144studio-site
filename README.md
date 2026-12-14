@@ -60,6 +60,20 @@ notes perso, et **notification à chaque nouvelle demande** (Web Push, sans serv
 - Données : `/var/lib/144studio/` (demandes.json, sessions, abonnements, clé de notification). À sauvegarder.
 - iPhone : ouvrir le site dans Safari, Partager › « Sur l'écran d'accueil », puis activer les notifications depuis l'appli.
 
+## Espace client (https://144studio.fr/espace/)
+
+Pour montrer un site à un client **avant** sa mise en ligne sur son serveur et son nom de domaine.
+- Dans l'appli 144 Devis, onglet **Espaces clients** : « + Nouvel espace » (nom, projet, compte Discord du client ou un client
+  venu du formulaire), puis on dépose le site (dossier en `.zip` avec `index.html`, ou une page `.html`, 60 Mo au plus, liens relatifs).
+  Chaque envoi crée une nouvelle version (retour possible à la précédente) ; le client peut être prévenu sur Discord.
+- Le client tape son nom d'utilisateur Discord sur `/espace/`, **144 Bot lui envoie un code à 6 chiffres** en message privé
+  (ou dans son salon projet si ses MP sont fermés), il tape le code : session de 30 jours.
+- Il y voit l'avancement (en préparation → aperçu prêt → retours en cours → validé → en ligne), le mot du Studio, l'aperçu
+  (ordinateur, tablette, téléphone, plein écran), envoie ses retours et valide son site. Chaque retour arrive en notification
+  et dans son salon projet ; les réponses du Studio lui sont envoyées par 144 Bot.
+- Fichiers : `espace/` (page client), `admin/espaces.js`, serveur `deploy/espace144.py` ; données dans `/var/lib/144studio/`
+  (`espaces.json`, `espaces-sessions.json`, `espaces/<id>/`). Rien à installer : actif dès la mise à jour (144 Bot et l'appli doivent être configurés).
+
 ## Discord 144 Studio et bot 144 Bot
 
 - Création / mise à jour du serveur : `python3 /var/www/144studio/deploy/discord_setup.py` (jeton du bot demandé).

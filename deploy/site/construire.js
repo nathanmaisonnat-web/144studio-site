@@ -28,5 +28,10 @@ const htmlMini = h => h.replace(/<!--(?!\[if)[\s\S]*?-->/g, '').replace(/\n[ \t]
     h = h.replace(/(assets\/css\/style\.css)\?v=[\w]+/g, `$1?v=${vCss}`).replace(/(assets\/js\/main\.js)\?v=[\w]+/g, `$1?v=${vJs}`);
     fs.writeFileSync(path.join(RACINE, f), htmlMini(h));
   }
+  // Appli 144 Devis et espace client : même feuille de style, version à jour
+  for (const f of ['admin/index.html', 'espace/index.html']) {
+    const p = path.join(RACINE, f);
+    if (fs.existsSync(p)) fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/(assets\/css\/style\.css)\?v=[\w]+/g, `$1?v=${vCss}`));
+  }
   console.log(`Site construit : style ${css.length} o, script ${js.length} o (versions ${vCss} / ${vJs}).`);
 })().catch(err => { console.error('Construction impossible :', err.message); process.exit(1); });

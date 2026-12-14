@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import admin144
 import discord144
+import espace144
 
 PORT = 3144
 TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
@@ -114,6 +115,8 @@ class Contact(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith('/api/admin/'):
             return admin144.traiter(self, 'GET', self.cfg)
+        if self.path.startswith(('/api/espace/', '/espace/apercu/')):
+            return espace144.traiter(self, 'GET', self.cfg)
         # La page contact demande ici la clé publique reCAPTCHA (vide = pas de captcha)
         if self.path.split('?')[0] != '/api/contact':
             return self.repondre(404, {'ok': False, 'erreur': 'Introuvable.'})
@@ -123,6 +126,8 @@ class Contact(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith('/api/admin/'):
             return admin144.traiter(self, 'POST', self.cfg)
+        if self.path.startswith('/api/espace/'):
+            return espace144.traiter(self, 'POST', self.cfg)
         if self.path.split('?')[0] == '/api/discord':
             return discord144.traiter(self, self.cfg)
         if self.path.split('?')[0] != '/api/contact':

@@ -27,6 +27,10 @@ function afficher(vue) {
   $('vueConnexion').hidden = vue !== 'connexion';
   $('vueListe').hidden = vue !== 'liste';
   $('vueDetail').hidden = vue !== 'detail';
+  $('vueEspaces').hidden = vue !== 'espaces';
+  $('vueEspace').hidden = vue !== 'espace';
+  $('onglets').hidden = vue === 'connexion';
+  document.querySelectorAll('[data-onglet]').forEach(b => b.setAttribute('aria-current', String((b.dataset.onglet === 'espaces') === (vue === 'espaces' || vue === 'espace'))));
   $('actions').hidden = vue === 'connexion';
   if (vue === 'connexion') setTimeout(() => $('mdp').focus(), 50);
 }
@@ -118,6 +122,7 @@ async function majDemande(id, changement, message) {
 // ---------- Navigation ----------
 function route() {
   const id = location.hash.slice(1);
+  if (id === 'espaces' || id.startsWith('e-')) return Espaces.route(id);
   if (id && demandes.some(d => d.id === id)) { afficher('detail'); rendreDetail(id); window.scrollTo(0, 0); }
   else { afficher('liste'); rendreListe(); }
 }
@@ -225,7 +230,7 @@ $('btnNotif').addEventListener('click', async () => {
 });
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('vueConnexion').hidden) charger().catch(() => { }); });
-setInterval(() => { if (!document.hidden && $('vueConnexion').hidden) charger().catch(() => { }); }, 30000);
+setInterval(() => { if (!document.hidden && $('vueConnexion').hidden) { charger().catch(() => { }); Espaces.charger(true).catch(() => { }); } }, 30000);
 
 // ---------- Démarrage ----------
 async function demarrer() {
@@ -233,7 +238,7 @@ async function demarrer() {
     const moi = await api('GET', '/api/admin/moi');
     statuts = moi.statuts || statuts;
     pushDispo = !!moi.push;
-    await charger();
+    await Promise.all([charger(), Espaces.charger()]);
     route();
     etatNotif();
   } catch (e) {

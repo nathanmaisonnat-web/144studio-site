@@ -89,6 +89,13 @@ def trouver_par_code(code):
         return next((dict(x) for x in _lire('demandes.json', []) if x.get('code') == code), None)
 
 
+def trouver_par_id(id_demande):
+    if not actif():
+        return None
+    with _verrou:
+        return next((dict(x) for x in _lire('demandes.json', []) if x.get('id') == id_demande), None)
+
+
 def lier_discord(id_demande, infos):
     """Note sur la demande le membre Discord et ses salons privés."""
     with _verrou:
@@ -212,6 +219,21 @@ def traiter(handler, methode, cfg):
     if not actif() or not cfg.get('ADMIN_PASS_HASH'):
         return _reponse(handler, 503, {'ok': False, 'erreur': "L'appli n'est pas encore activée sur le serveur (deploy/setup-admin.sh)."})
 
+    # --- Espaces clients (voir espace144.py) : envoi du site (zip brut) et aperçu côté Studio ---
+    import espace144
+    m_envoi = re.fullmatch(r'/api/admin/envoi/([0-9a-f]{10})', chemin)
+    if (m_envoi and methode == 'POST') or (chemin.startswith('/api/admin/apercu/') and methode == 'GET'):
+        origine = handler.headers.get('Origin')
+        if methode == 'POST' and origine and origine not in ORIGINES:
+            return _reponse(handler, 403, {'ok': False, 'erreur': 'Origine refusée.'})
+        if not _session_valide(handler):
+            if methode == 'GET':
+                return espace144._page(handler, 401, 'Connexion nécessaire', "Connecte-toi d'abord à l'appli 144 Devis.")
+            return _reponse(handler, 401, {'ok': False, 'erreur': 'Connexion nécessaire.'})
+        if m_envoi:
+            return espace144.televerser(handler, m_envoi.group(1), cfg, 'prevenir=1' in handler.path)
+        return espace144.apercu_admin(handler, chemin)
+
     if methode == 'POST':
         # Protection contre les requêtes venant d'un autre site
         origine = handler.headers.get('Origin')
@@ -272,6 +294,9 @@ def traiter(handler, methode, cfg):
                     _ecrire('demandes.json', liste)
                     return _reponse(handler, 200, {'ok': True})
         return _reponse(handler, 404, {'ok': False, 'erreur': 'Demande introuvable.'})
+
+    if chemin.startswith('/api/admin/espaces'):
+        return espace144.admin(handler, methode, chemin, corps, cfg)
 
     if chemin == '/api/admin/push/cle' and methode == 'GET':
         v = vapid()

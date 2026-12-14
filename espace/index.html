@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Espace client · 144 Studio</title>
+<meta name="description" content="Suis ton projet et découvre ton site avant sa mise en ligne.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0C0E">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css?v=5333befd94">
+<link rel="stylesheet" href="espace.css?v=1">
+</head>
+<body class="esp-body">
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="144 Studio, accueil">
+      <span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-word" aria-hidden="true"><b>144</b><small>STUDIO</small></span>
+    </a>
+    <div class="top-droite">
+      <span class="esp-qui" id="qui" hidden></span>
+      <button class="btn btn-sm" type="button" id="btnSortie" hidden>Déconnexion</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap esp" id="contenu">
+
+  <!-- Connexion -->
+  <section class="esp-login" id="vueConnexion" hidden>
+    <div class="esp-login-intro">
+      <span class="label">Espace client</span>
+      <h1 class="h1">Ton site, avant tout le monde.</h1>
+      <p class="lead">Suis l'avancement de ton projet, découvre ton site avant sa mise en ligne et envoie tes retours au Studio.</p>
+      <ol class="esp-etapes-login">
+        <li><b>01</b><span>Tape ton nom d'utilisateur Discord.</span></li>
+        <li><b>02</b><span>144 Bot t'envoie un code en message privé.</span></li>
+        <li><b>03</b><span>Tape le code : ton espace s'ouvre.</span></li>
+      </ol>
+    </div>
+
+    <div class="esp-carte esp-form">
+      <form id="formPseudo" novalidate>
+        <p class="esp-titre">Connexion</p>
+        <div class="field">
+          <label for="pseudo">Nom d'utilisateur Discord</label>
+          <input id="pseudo" name="pseudo" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="ex. arcadia7736" required>
+          <small class="esp-aide">Celui qui s'affiche sous ton pseudo dans ton profil Discord, sans le @.</small>
+        </div>
+        <p class="esp-msg" id="msgPseudo" role="alert" hidden></p>
+        <button class="btn btn-accent esp-plein" type="submit" id="btnCode">Recevoir mon code
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      </form>
+
+      <form id="formCode" novalidate hidden>
+        <p class="esp-titre">Code reçu sur Discord</p>
+        <p class="esp-envoye" id="envoye"></p>
+        <div class="field">
+          <label for="code">Code à 6 chiffres</label>
+          <input id="code" name="code" class="esp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" required>
+        </div>
+        <p class="esp-msg" id="msgCode" role="alert" hidden></p>
+        <button class="btn btn-accent esp-plein" type="submit" id="btnConnexion">Ouvrir mon espace
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+        <div class="esp-liens">
+          <button type="button" id="btnRenvoyer" disabled>Renvoyer le code</button>
+          <button type="button" id="btnChanger">Changer de compte</button>
+        </div>
+      </form>
+      <p class="esp-pied">Pas encore d'espace ? Il est créé par le Studio au début de ton projet. <a href="../contact.html">Demander un devis</a></p>
+    </div>
+  </section>
+
+  <!-- Espace -->
+  <section class="esp-espace" id="vueEspace" hidden>
+    <div class="esp-tete">
+      <div>
+        <span class="label" id="eLabel">Espace client</span>
+        <h1 class="esp-h1" id="eTitre"></h1>
+      </div>
+      <div class="esp-tete-droite">
+        <select id="choixEspace" class="esp-choix" aria-label="Choisir un projet" hidden></select>
+        <span class="esp-statut" id="eStatut"></span>
+      </div>
+    </div>
+
+    <ol class="esp-frise" id="frise" aria-label="Avancement du projet"></ol>
+
+    <div class="esp-grille">
+      <div class="esp-apercu esp-carte">
+        <div class="esp-barre">
+          <div class="esp-appareils" role="group" aria-label="Taille de l'aperçu">
+            <button type="button" data-appareil="ordi" aria-pressed="true" title="Ordinateur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/></svg><span>Ordinateur</span></button>
+            <button type="button" data-appareil="tablette" aria-pressed="false" title="Tablette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20"/><path d="M11 18h2"/></svg><span>Tablette</span></button>
+            <button type="button" data-appareil="tel" aria-pressed="false" title="Téléphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2" width="10" height="20"/><path d="M11 18h2"/></svg><span>Téléphone</span></button>
+          </div>
+          <span class="esp-version" id="eVersion"></span>
+          <a class="esp-ouvrir" id="eOuvrir" href="#" target="_blank" rel="noopener">Plein écran
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>
+        </div>
+        <div class="esp-cadre" id="cadre">
+          <div class="esp-ecran" id="ecran"><iframe id="frame" title="Aperçu de ton site" loading="lazy"></iframe></div>
+          <div class="esp-attente" id="attente" hidden>
+            <div class="esp-loader" aria-hidden="true"><i></i><i></i><i></i></div>
+            <p><b>Ton site est en préparation.</b><br>Tu recevras un message de 144 Bot dès que la première version sera visible ici.</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="esp-cote">
+        <div class="esp-carte esp-bloc" id="blocMessage" hidden>
+          <p class="esp-titre">Le mot du Studio</p>
+          <p class="esp-texte" id="eMessage"></p>
+        </div>
+        <div class="esp-carte esp-bloc" id="blocValider"></div>
+        <div class="esp-carte esp-bloc">
+          <p class="esp-titre">Une question ?</p>
+          <p class="esp-texte esp-gris">Écris-nous ici, sur ton salon Discord ou à <a href="mailto:contact@144studio.fr">contact@144studio.fr</a>.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="esp-carte esp-echanges" aria-labelledby="titreEchanges">
+      <div class="esp-echanges-tete">
+        <p class="esp-titre" id="titreEchanges">Tes retours</p>
+        <span class="esp-gris esp-petit">Le Studio est prévenu à chaque message.</span>
+      </div>
+      <ol class="esp-fil" id="fil"></ol>
+      <form id="formRetour" class="esp-retour" novalidate>
+        <label class="sr-only" for="retour">Ton retour</label>
+        <textarea id="retour" maxlength="4000" placeholder="Ce qui te plaît, ce que tu veux changer… Précise la page et l'endroit (ex. « Accueil, bandeau du haut : mettre le logo plus grand »)."></textarea>
+        <div class="esp-retour-bas">
+          <p class="esp-msg" id="msgRetour" role="alert" hidden></p>
+          <button class="btn btn-accent" type="submit" id="btnRetour">Envoyer au Studio</button>
+        </div>
+      </form>
+    </section>
+  </section>
+
+</main>
+
+<div class="esp-toast" id="toast" role="status" hidden></div>
+<script src="espace.js?v=1" defer></script>
+</body>
+</html>

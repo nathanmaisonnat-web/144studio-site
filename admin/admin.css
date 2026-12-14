@@ -82,3 +82,53 @@ body.app { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
 .d-statuts .b-devis-envoye { background: #FFC24B; }
 .d-statuts .b-gagne { background: #3DDC97; }
 .d-statuts .b-perdu { background: #8C93A0; }
+
+/* Couleurs et boutons de l'ancien thème, repris du nouveau style du site */
+body.app { --graphite: var(--surface); --acier: var(--ligne); --acier-2: #3A3F48; --blanc: var(--texte); --noir: var(--fond); --texte-2: #B4B9C2; --mono: 'Inter', ui-monospace, 'SF Mono', Menlo, monospace; }
+body.app textarea, body.app .field input, body.app .field select { font-family: var(--corps); }
+.btn-ghost { border-color: var(--acier-2); }
+.btn-ghost:hover { border-color: var(--texte); }
+.btn-devis { display: inline-flex; align-items: stretch; min-height: 48px; padding: 0; background: var(--accent); color: var(--fond); border: 0; font: 600 15px var(--corps); cursor: pointer; }
+.btn-devis .bd-txt { display: flex; align-items: center; padding: 0 20px; }
+.btn-devis .bd-go { display: grid; place-items: center; width: 48px; border-left: 1px solid rgba(0, 0, 0, .15); }
+.btn-devis .bd-go svg { width: 18px; height: 18px; }
+.btn-devis.full { width: 100%; justify-content: space-between; }
+.btn-devis:disabled { opacity: .6; cursor: default; }
+
+/* Onglets Demandes / Espaces clients */
+.onglets { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 22px; border: 1px solid var(--ligne); }
+.onglets button { min-height: 46px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--gris); font: 600 12px var(--corps); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.onglets button + button { border-left: 1px solid var(--ligne); }
+.onglets button[aria-current="true"] { color: var(--texte); border-bottom-color: var(--accent); background: rgba(184, 255, 59, .04); }
+
+/* Espaces clients */
+.e-intro { color: var(--gris); font-size: 15px; margin: -4px 0 16px; }
+.e-intro b { color: var(--texte); font-weight: 600; }
+.e-alerte-bloc { padding: 12px 14px; margin-bottom: 14px; border: 1px solid #6B2B2B; color: #FF8F8F; font-size: 14px; }
+.e-alerte { font-style: normal; font-size: 12px; color: #FF8F8F; margin-left: 6px; }
+.e-form { margin-bottom: 16px; gap: 16px; }
+.e-form textarea { min-height: 80px; }
+.e-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.e-case { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--texte-2); cursor: pointer; }
+.e-case input { width: 18px; height: 18px; accent-color: var(--accent); }
+.e-ligne { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.e-envoi { display: grid; gap: 12px; }
+.e-envoi .titre-bloc { margin-bottom: -4px; }
+.e-depot { position: relative; display: grid; gap: 6px; padding: 22px 18px; border: 1px dashed var(--acier-2); background: var(--fond); cursor: pointer; text-align: center; transition: border-color .2s, background-color .2s; }
+.e-depot:hover, .e-depot.survol { border-color: var(--accent); background: rgba(184, 255, 59, .04); }
+.e-depot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.e-depot b { font: 600 16px var(--titre); }
+.e-depot span { font-size: 13px; color: var(--gris); }
+.e-depot.envoi { pointer-events: none; }
+.e-barre { display: block; height: 4px; margin-top: 8px; background: var(--ligne); }
+.e-barre i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .2s; }
+.e-fil { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding: 12px; background: var(--fond); border: 1px solid var(--ligne); }
+.e-msg { max-width: 85%; padding: 10px 12px; border: 1px solid var(--ligne); background: var(--surface); }
+.e-msg.studio { align-self: flex-end; background: rgba(184, 255, 59, .07); border-color: rgba(184, 255, 59, .28); }
+.e-msg.auto { align-self: center; max-width: 100%; padding: 4px 10px; background: transparent; border-style: dashed; }
+.e-msg.auto p { font-size: 13px; color: var(--gris); }
+.e-msg.valide { border-color: var(--accent); }
+.e-msg div { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--gris); }
+.e-msg div b { color: var(--texte); }
+.e-msg p { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-top: 2px; }
+@media (max-width: 520px) { .e-deux { grid-template-columns: 1fr; } .e-msg { max-width: 95%; } }

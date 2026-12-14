@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=202611291820">
-<link rel="stylesheet" href="admin.css?v=202611291813">
+<link rel="stylesheet" href="../assets/css/style.css?v=5333befd94">
+<link rel="stylesheet" href="admin.css?v=202612141">
 </head>
 <body class="app">
 
@@ -36,6 +36,11 @@
 </header>
 
 <main class="app-main">
+
+  <nav class="onglets" id="onglets" hidden aria-label="Sections">
+    <button type="button" data-onglet="demandes" aria-current="true">Demandes</button>
+    <button type="button" data-onglet="espaces" aria-current="false">Espaces clients</button>
+  </nav>
 
   <!-- Connexion -->
   <section class="login" id="vueConnexion" hidden>
@@ -76,10 +81,39 @@
     <div id="detail"></div>
   </section>
 
+  <!-- Espaces clients -->
+  <section id="vueEspaces" hidden>
+    <div class="tete">
+      <h1 class="h2">Espaces clients</h1>
+      <button class="btn btn-ghost btn-sm" type="button" id="btnNouvelEspace">+ Nouvel espace</button>
+    </div>
+    <p class="e-intro">Montre un site à ton client avant sa mise en ligne. Il se connecte sur <b>144studio.fr/espace</b> avec son nom d'utilisateur Discord : 144 Bot lui envoie un code.</p>
+    <p class="e-alerte-bloc" id="eAvertBot" hidden>144 Bot n'est pas configuré sur le serveur : les clients ne pourront pas recevoir leur code.</p>
+    <form class="d-carte e-form" id="formEspace" hidden>
+      <div class="e-deux">
+        <div class="field"><label for="eNom">Client</label><input id="eNom" required maxlength="80" placeholder="Nom ou équipe"></div>
+        <div class="field"><label for="eProjet">Projet</label><input id="eProjet" maxlength="120" placeholder="Site vitrine Nova Racing"></div>
+      </div>
+      <div class="field"><label for="eCompte">Compte Discord du client</label><input id="eCompte" maxlength="80" placeholder="nom d'utilisateur (sans @) ou identifiant" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label for="eDemande" class="sr-only">Client venu du formulaire</label><select id="eDemande"></select></div>
+      <div class="field"><label for="eMot">Mot d'accueil (facultatif)</label><textarea id="eMot" maxlength="3000" placeholder="Affiché en haut de son espace"></textarea></div>
+      <label class="e-case"><input type="checkbox" id="ePrevenir" checked> Prévenir le client sur Discord que son espace est ouvert</label>
+      <div class="d-actions"><button class="btn-devis" type="submit"><span class="bd-txt">Créer l'espace</span><span class="bd-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button></div>
+    </form>
+    <div class="liste" id="listeEspaces" aria-live="polite"></div>
+  </section>
+
+  <section class="detail" id="vueEspace" hidden tabindex="-1">
+    <button class="retour" type="button" id="btnRetourEspaces">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 18l-6-6 6-6"/></svg>Tous les espaces</button>
+    <div id="espace"></div>
+  </section>
+
 </main>
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=202611291813" defer></script>
+<script src="app.js?v=202612141" defer></script>
+<script src="espaces.js?v=202612141" defer></script>
 </body>
 </html>
