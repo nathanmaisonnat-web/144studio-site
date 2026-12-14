@@ -63,6 +63,13 @@
 
   async function demanderCode(bouton) {
     const id = $('pseudo').value.trim().replace(/^@/, '');
+    if (/^\d{3} ?\d{3}$/.test(id)) {  // code du Studio tapé directement à la place du pseudo
+      bouton.disabled = true; msg('msgPseudo', '');
+      try { await api('POST', '/api/espace/connexion', { code: id.replace(/\D/g, ''), studio: true }); $('pseudo').value = lire('esp-pseudo') || ''; await charger(true); }
+      catch (e) { msg('msgPseudo', e.message); }
+      finally { bouton.disabled = false; }
+      return;
+    }
     if (id.length < 2) { msg('msgPseudo', "Tape ton nom d'utilisateur Discord."); $('pseudo').focus(); return; }
     msg('msgPseudo', ''); msg('msgCode', '');
     bouton.disabled = true;
