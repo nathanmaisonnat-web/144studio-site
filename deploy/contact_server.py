@@ -24,7 +24,7 @@ import discord144
 import espace144
 
 PORT = 3144
-TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Autre'}
+TYPES = {'Site vitrine', 'Pack duo', 'Bot Discord', 'Logiciel', 'Autre'}
 EMAIL_RE = re.compile(r'^[^@\s<>"]{1,64}@[^@\s<>"]{1,190}\.[A-Za-z]{2,24}$')
 MAX_PAR_HEURE = 5          # envois réussis par IP et par heure
 MAX_ESSAIS = 15            # tentatives par IP en 10 minutes (protège le quota Google)
