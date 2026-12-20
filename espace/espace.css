@@ -134,3 +134,13 @@
 .esp-studio button { margin-left: auto; background: none; border: 1px solid var(--ligne); color: var(--texte); padding: 6px 12px; font: 500 13px var(--corps); cursor: pointer; }
 .esp-studio button:hover { border-color: var(--texte); }
 .esp-lecture { opacity: .55; pointer-events: none; }
+
+/* Maintenir pour valider : le bouton se remplit tant qu'on appuie (--p posé par espace.js), se vide si on lâche */
+.esp-maintenir { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; background: transparent; color: var(--accent); border-color: var(--accent); }
+.esp-maintenir:hover { background: transparent; border-color: var(--accent); }
+.esp-maintenir::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .4s cubic-bezier(.3, .7, .4, 1); }
+.esp-maintenir.maintien::before { transition: none; }
+.esp-maintenir span { mix-blend-mode: difference; color: var(--accent); }
+.esp-maintenir:disabled::before { transform: scaleX(1); }
+.esp-aide { margin-top: 10px; font-size: 13px; color: var(--gris); }
+
