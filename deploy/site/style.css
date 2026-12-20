@@ -102,12 +102,13 @@ ul, ol { padding: 0; list-style: none; }
 .titre-section { margin-bottom: clamp(32px, 5vw, 52px); }
 
 /* ce qu'on fait */
-.services { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ligne); }
+.services { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ligne); }
 .service { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 32px 0 0; }
 .service + .service { padding-left: 32px; border-left: 1px solid var(--ligne); }
 .service h3 { font: 600 21px/1.2 var(--titre); letter-spacing: -.02em; }
 .service p { color: var(--gris); font-size: 15px; flex: 1; }
 .service .lien { margin-top: 8px; }
+@media (max-width: 1080px) and (min-width: 801px) { .services { grid-template-columns: 1fr 1fr; } .service:nth-child(odd) { padding-left: 0; border-left: 0; } .service:nth-child(n+3) { border-top: 1px solid var(--ligne); padding-bottom: 0; margin-top: 28px; } }
 @media (max-width: 800px) { .services { grid-template-columns: 1fr; } .service, .service + .service { padding: 24px 0; border-left: 0; } .service + .service { border-top: 1px solid var(--ligne); } }
 
 /* réalisations */
@@ -171,6 +172,7 @@ ul, ol { padding: 0; list-style: none; }
 .form-carte { padding: clamp(22px, 3vw, 36px); background: var(--fond-2); border: 1px solid var(--ligne); }
 form { display: grid; gap: 20px; }
 .types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; }
+.types label.type:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
 .types legend { padding: 0; margin-bottom: 12px; font-size: 14px; font-weight: 500; }
 .type { position: relative; cursor: pointer; }
 .type input { position: absolute; opacity: 0; }
