@@ -16,6 +16,10 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
   const bouton = document.querySelector('.burger'), menu = document.getElementById('menu');
   if (!bouton || !menu) return;
   const ouvrir = oui => {
+    // Le cercle du menu part du centre du bouton (le menu commence sous l'en-tête)
+    const b = bouton.getBoundingClientRect(), m = menu.getBoundingClientRect();
+    menu.style.setProperty('--mx', (b.left + b.width / 2 - m.left) + 'px');
+    menu.style.setProperty('--my', (b.top + b.height / 2 - m.top) + 'px');
     menu.classList.toggle('ouvert', oui);
     bouton.setAttribute('aria-expanded', String(oui));
     bouton.querySelector('.burger-txt').textContent = oui ? 'Fermer' : 'Menu';
@@ -106,10 +110,16 @@ document.querySelectorAll('[data-copy]').forEach(b => {
     const txt = btn.querySelector('.btn-txt');
     const label = txt.textContent;
     txt.textContent = 'Envoi en cours…';
+    // Le bouton se change en barre de progression pendant l'envoi
+    btn.classList.add('en-barre');
+    void btn.offsetWidth;
+    btn.style.setProperty('--p', '.9');
     try {
       const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
       const res = await r.json().catch(() => ({}));
       if (!r.ok || !res.ok) throw new Error(res.erreur || "L'envoi a échoué.");
+      btn.classList.add('fini'); btn.style.setProperty('--p', '1');
+      if (!reduceMotion) await new Promise(ok => setTimeout(ok, 300));
       document.getElementById('sentMail').textContent = d.email.trim();
       if (res.code) {
         document.getElementById('codeDevis').textContent = res.code;
@@ -125,6 +135,8 @@ document.querySelectorAll('[data-copy]').forEach(b => {
       erreur((err.message || "L'envoi a échoué.") + secours);
       if (widget !== null) grecaptcha.reset(widget);
     } finally {
+      btn.classList.remove('en-barre', 'fini');
+      btn.style.removeProperty('--p');
       btn.disabled = false;
       txt.textContent = label;
     }
@@ -173,3 +185,33 @@ document.querySelectorAll('[data-carousel]').forEach(box => {
   if (!reduceMotion) setInterval(() => { if (visible && !hover && !document.hidden) show(i + 1); }, 3200);
 });
 
+// Boutons magnétiques : les boutons verts se penchent vers la souris (ordinateur seulement)
+if (!reduceMotion && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  document.querySelectorAll('.btn-accent').forEach(b => {
+    b.classList.add('aimant');
+    const remettre = () => { b.classList.remove('suit'); b.style.setProperty('--tx', '0px'); b.style.setProperty('--ty', '0px'); };
+    b.addEventListener('pointermove', e => {
+      if (b.disabled || b.classList.contains('en-barre')) return remettre();
+      const r = b.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      b.classList.add('suit');
+      b.style.setProperty('--tx', (x * 10).toFixed(1) + 'px');
+      b.style.setProperty('--ty', (y * 8).toFixed(1) + 'px');
+    });
+    b.addEventListener('pointerleave', remettre);
+  });
+}
+
+// Captures des réalisations : reflet pendant le chargement, puis la lumière révèle l'image
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  const pret = img => img.complete && img.naturalWidth > 0;
+  const io = new IntersectionObserver(entrees => entrees.forEach(e => {
+    if (!e.isIntersecting) return;
+    io.unobserve(e.target);
+    const box = e.target, img = box.querySelector('.shot.on img') || box.querySelector('img');
+    const reveler = () => { box.classList.remove('attente'); box.classList.add('revele'); };
+    if (pret(img)) requestAnimationFrame(reveler);
+    else { img.addEventListener('load', reveler, { once: true }); img.addEventListener('error', reveler, { once: true }); }
+  }), { threshold: .25 });
+  document.querySelectorAll('.shots').forEach(box => { box.classList.add('attente'); io.observe(box); });
+}

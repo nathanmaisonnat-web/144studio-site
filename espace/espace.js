@@ -186,7 +186,8 @@
       b.innerHTML = `<p class="esp-titre">Validation</p><div class="esp-valide">${COCHE}<p class="esp-texte">Tu as validé ton site${e.valide_le ? ' le ' + esc(date(e.valide_le, false)) : ''}. Le Studio prépare sa mise en ligne sur ton serveur et ton nom de domaine.</p></div>`;
     } else if (e.apercu) {
       b.innerHTML = `<p class="esp-titre">Validation</p><p class="esp-texte">Tout te plaît ? Valide la version ${e.version.n} : le Studio prépare alors la mise en ligne sur ton nom de domaine.</p>
-        <button class="btn btn-accent" type="button" id="btnValider">Valider mon site</button>`;
+        <button class="btn btn-accent esp-maintenir" type="button" id="btnValider" aria-describedby="aideValider"><span>Maintiens pour valider</span></button>
+        <p class="esp-aide" id="aideValider">Garde le bouton appuyé une seconde : si tu lâches avant, rien n'est envoyé.</p>`;
     } else {
       b.innerHTML = `<p class="esp-titre">Prochaine étape</p><p class="esp-texte esp-gris">Dès que la première version est prête, tu la découvres ici et tu reçois un message de 144 Bot.</p>`;
     }
@@ -228,19 +229,58 @@
 
   $('choixEspace').addEventListener('change', e => { etat.actif = e.target.value; ecrire('esp-actif', etat.actif); rendre(true); });
 
-  $('blocValider').addEventListener('click', async e => {
-    const b = e.target.closest('#btnValider');
-    if (!b) return;
-    if (!b.classList.contains('confirmer')) {
-      b.classList.add('confirmer'); b.textContent = 'Confirmer la validation';
-      setTimeout(() => { if (b.isConnected) { b.classList.remove('confirmer'); b.textContent = 'Valider mon site'; } }, 5000);
-      return;
-    }
-    b.disabled = true;
+  // Validation : maintenir le bouton appuyé ; lâché trop tôt, il se vide et rien n'est envoyé
+  const MAINTIEN = 1000;
+  let maintien = null;
+  const blocV = $('blocValider');
+  const valider = async b => {
+    b.disabled = true; b.classList.remove('maintien'); b.firstElementChild.textContent = 'Validation…';
     try {
       const j = await api('POST', '/api/espace/valider', { id: espace().id, texte: '' });
       Object.assign(espace(), j.espace); rendre(); toast('Merci ! Le Studio est prévenu.');
-    } catch (err) { toast(err.message); b.disabled = false; }
+    } catch (err) {
+      toast(err.message); b.disabled = false;
+      b.style.setProperty('--p', 0); b.firstElementChild.textContent = 'Maintiens pour valider';
+    }
+  };
+  const appuyer = b => {
+    if (maintien || b.disabled || blocV.classList.contains('esp-lecture')) return;
+    const debut = performance.now();
+    maintien = { b };
+    b.classList.add('maintien');
+    const tic = t => {
+      if (!maintien) return;
+      const p = Math.min(1, (t - debut) / MAINTIEN);
+      b.style.setProperty('--p', p);
+      if (p < 1) maintien.raf = requestAnimationFrame(tic);
+      else { maintien = null; valider(b); }
+    };
+    maintien.raf = requestAnimationFrame(tic);
+  };
+  const lacher = () => {
+    if (!maintien) return;
+    cancelAnimationFrame(maintien.raf);
+    maintien.b.classList.remove('maintien');
+    maintien.b.style.setProperty('--p', 0);
+    maintien = null;
+  };
+  blocV.addEventListener('pointerdown', e => { const b = e.target.closest('#btnValider'); if (b && e.button === 0) { e.preventDefault(); appuyer(b); } });
+  blocV.addEventListener('keydown', e => { const b = e.target.closest('#btnValider'); if (b && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) appuyer(b); } });
+  blocV.addEventListener('keyup', e => { if (e.target.closest('#btnValider') && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); lacher(); } });
+  blocV.addEventListener('contextmenu', e => { if (e.target.closest('#btnValider')) e.preventDefault(); });
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, lacher));
+  blocV.addEventListener('pointerout', e => { if (e.target.closest('#btnValider') && !e.target.closest('#btnValider').contains(e.relatedTarget)) lacher(); });
+  addEventListener('blur', lacher);
+  // Lecteurs d'écran (clic sans souris ni clavier maintenu) : on garde une confirmation en deux temps
+  blocV.addEventListener('click', e => {
+    const b = e.target.closest('#btnValider');
+    if (!b || e.detail !== 0 || b.disabled) return;
+    if (!b.classList.contains('confirmer')) {
+      b.classList.add('confirmer'); b.firstElementChild.textContent = 'Confirmer la validation';
+      setTimeout(() => { if (b.isConnected && !b.disabled) { b.classList.remove('confirmer'); b.firstElementChild.textContent = 'Maintiens pour valider'; } }, 5000);
+      return;
+    }
+    valider(b);
   });
 
   $('formRetour').addEventListener('submit', async e => {

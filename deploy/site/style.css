@@ -218,4 +218,31 @@ form { display: grid; gap: 20px; }
 .page p a { color: var(--texte); border-bottom: 1px solid var(--gris-2); }
 .page-404 { min-height: calc(100vh - 160px); display: flex; flex-direction: column; justify-content: center; }
 
+/* ---------- Micro-animations ---------- */
+/* Menu qui sort du bouton Menu : cercle centré sur le bouton (--mx / --my posés par main.js) */
+.menu { opacity: 1; clip-path: circle(0 at var(--mx, 100%) var(--my, 0)); transition: clip-path .45s cubic-bezier(.7, 0, .3, 1), visibility 0s linear .45s; }
+.menu.ouvert { clip-path: circle(150vmax at var(--mx, 100%) var(--my, 0)); transition: clip-path .6s cubic-bezier(.7, 0, .2, 1), visibility 0s; }
+
+/* Bouton magnétique : il se penche vers la souris, le texte un peu plus (--tx / --ty posés par main.js) */
+.btn-accent.aimant { translate: var(--tx, 0px) var(--ty, 0px); transition: background-color .2s, border-color .2s, color .2s, translate .35s cubic-bezier(.3, .7, .4, 1); }
+.btn-accent.aimant > * { translate: calc(var(--tx, 0px) * .5) calc(var(--ty, 0px) * .5); transition: translate .35s cubic-bezier(.3, .7, .4, 1), transform .2s; }
+.btn-accent.aimant.suit, .btn-accent.aimant.suit > * { transition-duration: .2s, .2s, .2s, .1s; }
+
+/* Bouton d'envoi qui devient une barre de progression, puis reprend sa forme */
+#sendBtn { position: relative; overflow: hidden; transition: background-color .2s, border-color .2s, color .2s, min-height .35s cubic-bezier(.6, 0, .2, 1), margin .35s cubic-bezier(.6, 0, .2, 1), padding .35s; }
+#sendBtn > * { transition: opacity .15s; }
+#sendBtn::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 4s cubic-bezier(.15, .7, .3, 1); pointer-events: none; }
+#sendBtn.en-barre { min-height: 6px; margin: 23px 0; padding: 0; background: var(--ligne); border-color: var(--ligne); cursor: progress; }
+#sendBtn.en-barre > * { opacity: 0; position: absolute; }
+#sendBtn.fini::after { transition-duration: .25s; }
+
+/* Captures des réalisations : un reflet passe pendant le chargement, puis la lumière révèle l'image */
+/* (un cache par-dessus plutôt qu'une image masquée, sinon le navigateur ne charge pas les images « lazy ») */
+.shots.attente::before, .shots.revele::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--surface); pointer-events: none; }
+.shots.revele::before { clip-path: inset(0 0 0 100%); transition: clip-path .8s cubic-bezier(.6, 0, .2, 1); }
+.shots.attente::after, .shots.revele::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(100deg, transparent 35%, rgba(237, 238, 240, .07) 46%, rgba(184, 255, 59, .16) 50%, rgba(237, 238, 240, .07) 54%, transparent 65%) no-repeat; background-size: 250% 100%; }
+.shots.attente::after { animation: reflet 1.4s ease-in-out infinite; }
+.shots.revele::after { animation: reflet .8s cubic-bezier(.6, 0, .2, 1) forwards; }
+@keyframes reflet { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
