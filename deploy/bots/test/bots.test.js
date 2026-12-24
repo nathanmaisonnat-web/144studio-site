@@ -33,8 +33,10 @@ const fauxDiscord = http.createServer((req, res) => {
     let corps = null; try { corps = brut ? JSON.parse(brut) : null; } catch { corps = brut; }
     journal.push({ app: app && app.name, methode: req.method, chemin: p, corps });
     const r = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(o === undefined ? '' : JSON.stringify(o)); };
-    if (p === '/oauth2/token') return r(200, new URLSearchParams(brut).get('code') === 'bon-code' ? { access_token: 'acces-nathan' } : { error: 'invalid_grant' });
+    if (p === '/oauth2/token') { const c = new URLSearchParams(brut).get('code'); return r(200, c === 'bon-code' ? { access_token: 'acces-nathan' } : c === 'code-usurpateur' ? { access_token: 'acces-usurpateur' } : { error: 'invalid_grant' }); }
     if (p === '/users/@me' && req.headers.authorization === 'Bearer acces-nathan') return r(200, { id: NATHAN, username: 'arcadia7736', global_name: 'Nathan' });
+    // quelqu'un qui a repris le nom d'utilisateur de Nathan (autre compte Discord)
+    if (p === '/users/@me' && req.headers.authorization === 'Bearer acces-usurpateur') return r(200, { id: '300000000000000099', username: 'arcadia7736', global_name: 'Faux' });
     if (!app) return r(401, { message: '401: Unauthorized', code: 0 });
     if (p === '/applications/@me' && req.method === 'GET') return r(200, { id: app.id, name: app.name, verify_key: brute(app.cles.publicKey) });
     if (p === '/applications/@me' && req.method === 'PATCH') return r(200, { id: app.id });
@@ -415,6 +417,24 @@ test('144Hz : la clé créée pendant que le service tourne est acceptée', asyn
   assert.match(encore.error, /expiré/);
   const m = await appel('/api/144hz/mp', { methode: 'POST', entetes: H, corps: { a: CLIENT, texte: 'Bonjour', titre: 'Info' } });
   assert.strictEqual(m.status, 200);
+});
+
+test('sécurité : nom d’utilisateur repris, autre site, envoi sans session, codes devinés', async () => {
+  // un autre compte qui porte maintenant le nom « arcadia7736 » n'entre pas : l'accès est lié au compte de la 1re connexion
+  const r1 = await appel('/api/aerocc/admin/discord');
+  const st = new URL(r1.headers.get('location')).searchParams.get('state');
+  const r2 = await appel(`/api/aerocc/admin/discord/retour?code=code-usurpateur&state=${st}`, { entetes: { Cookie: `acc_etat=${st}` } });
+  assert.match(r2.headers.get('location'), /erreur=acces/);
+  // modification envoyée depuis un autre site avec le cookie de Corentin : refusée
+  const C = { Cookie: `acc_admin=${cookie}` };
+  assert.strictEqual((await appel('/api/aerocc/admin/demande/supprimer', { methode: 'POST', entetes: { ...C, Origin: 'https://pirate.example' }, corps: { code: 'ACC-AAAAA' } })).status, 403);
+  assert.strictEqual((await appel('/api/aerocc/admin/moi', { entetes: { ...C, Origin: 'https://www.designedbyc.fr' } })).status, 200);
+  // gros envoi sans être connecté : refusé avant d'être lu
+  assert.strictEqual((await appel('/api/aerocc/admin/image', { methode: 'POST', corps: { data: 'x'.repeat(3e6) } })).status, 401);
+  // codes de ticket devinés : au 9e code faux en une heure, plus d'essai pour ce compte
+  const essai = async (k, v) => (await (await interaction(ACC, '/api/aerocc/discord', { type: 2, token: 'bf' + k, guild_id: GUILD, member: membre('300000000000000077', 'devineur'), data: { name: 'commande', options: [{ name: 'code', value: v }] } })).json()).data.content;
+  for (let k = 0; k < 8; k++) assert.match(await essai(k, `ACC-ZZZZ${'ABCDEFGH'[k]}`), /inconnu ou expiré/);
+  assert.match(await essai(9, 'ACC-ZZZZZ'), /Trop de codes incorrects/);
 });
 
 test('rien d’Aero CC ne passe par EDS Bot', () => {

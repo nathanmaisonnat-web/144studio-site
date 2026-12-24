@@ -50,6 +50,8 @@ const COMMANDE = {
 function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   const SITE = (env.AEROCC_SITE_URL || 'https://designedbyc.fr').replace(/\/$/, '');
   const RETOUR = `${SITE}/api/aerocc/admin/discord/retour`;
+  // adresses d'où le panel peut envoyer des modifications (avec et sans www)
+  const ORIGINES = new Set([SITE, SITE.replace('://', '://www.'), SITE.replace('://www.', '://')]);
   const ADMINS = liste(env.AEROCC_ADMINS || 'aero_cc');
   const OWNER_ID = env.OWNER_DISCORD_ID || '', OWNER_USER = (env.OWNER_USERNAME || 'arcadia7736').toLowerCase();
   const DESIGNERS = liste(env.AEROCC_DESIGNERS);
@@ -363,15 +365,24 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
 
   // ---------- Discord : /commande et bouton de fermeture ----------
   // /commande ACC-XXXXX, ou le code collé dans la fenêtre du bouton « J'ai déjà un code » (codeSaisi)
+  // codes faux par compte Discord : au-delà de 8 en une heure, plus d'essai (empêche de deviner le code d'un autre client)
+  const codesFaux = new Map();
+  const tropDeCodesFaux = uid => (codesFaux.get(uid) || []).filter(t => t > Date.now() - 3600e3).length >= 8;
+  function codeFaux(uid) {
+    const now = Date.now(), l = (codesFaux.get(uid) || []).filter(t => t > now - 3600e3);
+    l.push(now); codesFaux.set(uid, l);
+    if (codesFaux.size > 5000) for (const [k, v] of codesFaux) if (!v.some(t => t > now - 3600e3)) codesFaux.delete(k);
+  }
   function ticket(i, codeSaisi) {
     const g = serveurTickets();
     if (!i.guild_id || i.guild_id !== g) return eph('Cette commande ne fonctionne pas sur ce serveur.');
     const opt = (i.data.options || []).find(o => o.name === 'code');
     const code = lireCode(codeSaisi !== undefined ? codeSaisi : opt && opt.value);
     purge();
-    const c = code && db().commandes[code];
     const uid = i.member.user.id;
-    if (!c || !codeValide(c)) return eph(`❌ Code ${code ? `**${code}** ` : ''}inconnu ou expiré. Vérifie-le (format ACC-XXXXX) ou refais une demande sur le site.`);
+    if (tropDeCodesFaux(uid)) return eph('⏳ Trop de codes incorrects : réessaie dans une heure, ou demande à Corentin.');
+    const c = code && db().commandes[code];
+    if (!c || !codeValide(c)) { codeFaux(uid); return eph(`❌ Code ${code ? `**${code}** ` : ''}inconnu ou expiré. Vérifie-le (format ACC-XXXXX) ou refais une demande sur le site.`); }
     if (c.userId && c.userId !== uid) return eph('❌ Ce code a déjà servi à ouvrir un ticket.');
     return {
       ensuite: async () => {
@@ -575,10 +586,18 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
   }
 
   // connexion : seuls Corentin (AEROCC_ADMINS) et le propriétaire (OWNER_DISCORD_ID / OWNER_USERNAME) entrent
+  // Un nom d'utilisateur Discord peut changer puis être repris par quelqu'un d'autre : quand l'accès est donné par un nom
+  // (AEROCC_ADMINS=aero_cc, OWNER_USERNAME), l'identifiant du compte est retenu à la première connexion, et seul ce compte entre ensuite.
+  function parNom(id, u) {
+    const lies = (db().adminsLies ||= {});
+    if (!lies[u]) { lies[u] = id; save(); console.log(`[Aero CC] panel : accès de « ${u} » lié au compte Discord ${id}`); }
+    return lies[u] === id;
+  }
   function autorise(id, username) {
     const u = String(username || '').toLowerCase();
-    if (OWNER_ID ? id === OWNER_ID : u === OWNER_USER) return true;
-    return ADMINS.some(x => x === id || x.toLowerCase() === u);
+    if (OWNER_ID ? id === OWNER_ID : (u === OWNER_USER && parNom(id, u))) return true;
+    if (ADMINS.includes(id)) return true;
+    return ADMINS.some(x => x.toLowerCase() === u) && parNom(id, u);
   }
   function session(req) {
     const tok = web.cookies(req).acc_admin; if (!tok) return false;
@@ -627,6 +646,11 @@ function creerAerocc({ bot, dedie, dossier, env = process.env }) {
     const post = req.method === 'POST';
     const vers = (q, entetes) => web.rediriger(res, `${SITE}/admin/${q ? '?' + q : ''}`, entetes);
     if (post && !String(req.headers['content-type'] || '').startsWith('application/json')) return web.json(res, 415, { error: 'Format refusé.' });
+    // demande venue d'un autre site (CSRF) : refusée, en plus du cookie SameSite et du format JSON obligatoire
+    const origine = req.headers.origin;
+    if (post && origine && !ORIGINES.has(origine)) return web.json(res, 403, { error: 'Origine refusée.' });
+    // sans session, rien n'est lu : personne ne peut faire charger de gros envois au serveur sans être connecté
+    if (post && !session(req)) { req.resume(); return web.json(res, 401, { error: 'non connecté' }); }
     let b = {};
     if (post) { try { b = await web.lireJson(req, p === '/api/aerocc/admin/image' ? 6.5e6 : 400000); } catch (err) { return web.json(res, 400, { error: err.message }); } }
 
