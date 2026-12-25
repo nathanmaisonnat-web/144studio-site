@@ -4,10 +4,15 @@
 #   prive.sh maj              met à jour si le module a changé
 #   prive.sh ouvrir DOSSIER   déchiffre       prive.sh fermer DOSSIER   rechiffre
 set -euo pipefail
-BIN="$(cd "$(dirname "$0")" && pwd)/prive.bin"; CLE="${CLE:-/etc/144prive.cle}"; DEST=/opt/carnet
-ouvrir() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$1" -in "$BIN" 2>/dev/null | tar -xzf - -C "$2" --no-same-owner 2>/dev/null; }
+ICI="$(cd "$(dirname "$0")" && pwd)"; BIN="$ICI/prive.bin"; BIN2="$ICI/prive-2.bin"; CLE="${CLE:-/etc/144prive.cle}"; DEST=/opt/carnet
+un() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$1" -in "$3" 2>/dev/null | tar -xzf - -C "$2" --no-same-owner 2>/dev/null; }
+# Deux paquets : le code, et les fichiers lourds qui changent rarement.
+ouvrir() { un "$1" "$2" "$BIN" && { [ ! -f "$BIN2" ] || un "$1" "$2" "$BIN2"; }; }
+version() { cat "$BIN" $([ -f "$BIN2" ] && echo "$BIN2") | sha256sum | cut -d' ' -f1; }
+chiffrer() { local t; t="$(mktemp)"; openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "file:$CLE" -out "$t"; cat "$t" > "$1"; rm -f "$t"; }
+empreinte() { (cd "$1" 2>/dev/null && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum | sha256sum) || true; }
 poser() {
-  local v t; v="$(sha256sum "$BIN" | cut -d' ' -f1)"; t="$(mktemp -d /opt/.prive.XXXXXX)"
+  local v t; v="$(version)"; t="$(mktemp -d /opt/.prive.XXXXXX)"
   if ! ouvrir "$1" "$t"; then rm -rf "$t"; return 1; fi
   echo "$v" > "$t/.version"; chmod -R u=rwX,go=rX "$t"
   rm -rf "$DEST.avant"; if [ -d "$DEST" ]; then mv "$DEST" "$DEST.avant"; fi
@@ -15,9 +20,14 @@ poser() {
 }
 case "${1:-installer}" in
   ouvrir) mkdir -p "$2"; ouvrir "$CLE" "$2" || { echo "Clé refusée."; exit 1; } ;;
-  fermer) T="$(mktemp)"; tar -czf - -C "$2" --exclude=.git --exclude=node_modules --exclude=.version . | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "file:$CLE" -out "$T"; cat "$T" > "$BIN"; rm -f "$T" ;;
+  fermer)
+    LOURD=public/frigo; tar -czf - -C "$2" --exclude=.git --exclude=node_modules --exclude=.version --exclude="./$LOURD" . | chiffrer "$BIN"
+    if [ -d "$2/$LOURD" ]; then
+      T="$(mktemp -d)"; if [ -f "$BIN2" ]; then un "$CLE" "$T" "$BIN2" || true; fi
+      if [ "$(empreinte "$T/$LOURD")" != "$(empreinte "$2/$LOURD")" ]; then tar -czf - -C "$2" "./$LOURD" | chiffrer "$BIN2"; echo "paquet 2 refait"; fi; rm -rf "$T"
+    fi ;;
   maj)
-    if [ ! -f "$CLE" ] || [ "$(cat "$DEST/.version" 2>/dev/null)" = "$(sha256sum "$BIN" | cut -d' ' -f1)" ]; then exit 0; fi
+    if [ ! -f "$CLE" ] || [ "$(cat "$DEST/.version" 2>/dev/null)" = "$(version)" ]; then exit 0; fi
     poser "$CLE" && systemctl restart carnet ;;
   installer)
     [ "$(id -u)" = 0 ] || { echo "À lancer en root."; exit 1; }
