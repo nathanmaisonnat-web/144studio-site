@@ -21,10 +21,11 @@ poser() {
 case "${1:-installer}" in
   ouvrir) mkdir -p "$2"; ouvrir "$CLE" "$2" || { echo "Clé refusée."; exit 1; } ;;
   fermer)
-    LOURD=public/frigo; tar -czf - -C "$2" --exclude=.git --exclude=node_modules --exclude=.version --exclude="./$LOURD" . | chiffrer "$BIN"
-    if [ -d "$2/$LOURD" ]; then
-      T="$(mktemp -d)"; if [ -f "$BIN2" ]; then un "$CLE" "$T" "$BIN2" || true; fi
-      if [ "$(empreinte "$T/$LOURD")" != "$(empreinte "$2/$LOURD")" ]; then tar -czf - -C "$2" "./$LOURD" | chiffrer "$BIN2"; echo "paquet 2 refait"; fi; rm -rf "$T"
+    LOURD=(); for d in public/frigo outils; do if [ -d "$2/$d" ]; then LOURD+=("./$d"); fi; done
+    tar -czf - -C "$2" --exclude=.git --exclude=node_modules --exclude=.version "${LOURD[@]/#/--exclude=}" . | chiffrer "$BIN"
+    if [ "${#LOURD[@]}" -gt 0 ]; then
+      T="$(mktemp -d)"; if [ -f "$BIN2" ]; then un "$CLE" "$T" "$BIN2" || true; fi; mkdir -p "$T/n"; tar -cf - -C "$2" "${LOURD[@]}" | tar -xf - -C "$T/n"; N="$(empreinte "$T/n")"; rm -rf "$T/n"
+      if [ "$(empreinte "$T")" != "$N" ]; then tar -czf - -C "$2" "${LOURD[@]}" | chiffrer "$BIN2"; echo "paquet 2 refait"; fi; rm -rf "$T"
     fi ;;
   maj)
     if [ ! -f "$CLE" ] || [ "$(cat "$DEST/.version" 2>/dev/null)" = "$(version)" ]; then exit 0; fi
