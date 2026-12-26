@@ -4,13 +4,19 @@
 #   prive.sh maj              met à jour si le module a changé
 #   prive.sh ouvrir DOSSIER   déchiffre       prive.sh fermer DOSSIER   rechiffre
 set -euo pipefail
-ICI="$(cd "$(dirname "$0")" && pwd)"; BIN="$ICI/prive.bin"; BIN2="$ICI/prive-2.bin"; CLE="${CLE:-/etc/144prive.cle}"; DEST=/opt/carnet
+ICI="$(cd "$(dirname "$0")" && pwd)"; BIN="$ICI/prive.bin"; BIN2="$ICI/prive-2.bin"; BIN3="$ICI/prive-3.bin"; CLE="${CLE:-/etc/144prive.cle}"; DEST=/opt/carnet
 un() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$1" -in "$3" 2>/dev/null | tar -xzf - -C "$2" --no-same-owner 2>/dev/null; }
-# Deux paquets : le code, et les fichiers lourds qui changent rarement.
-ouvrir() { un "$1" "$2" "$BIN" && { [ ! -f "$BIN2" ] || un "$1" "$2" "$BIN2"; }; }
-version() { cat "$BIN" $([ -f "$BIN2" ] && echo "$BIN2") | sha256sum | cut -d' ' -f1; }
+# Trois paquets : le code, et deux lots de fichiers lourds qui changent rarement.
+ouvrir() { un "$1" "$2" "$BIN" && { [ ! -f "$BIN2" ] || un "$1" "$2" "$BIN2"; } && { [ ! -f "$BIN3" ] || un "$1" "$2" "$BIN3"; }; }
+version() { cat "$BIN" $([ -f "$BIN2" ] && echo "$BIN2") $([ -f "$BIN3" ] && echo "$BIN3") | sha256sum | cut -d' ' -f1; }
 chiffrer() { local t; t="$(mktemp)"; openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "file:$CLE" -out "$t"; cat "$t" > "$1"; rm -f "$t"; }
 empreinte() { (cd "$1" 2>/dev/null && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum | sha256sum) || true; }
+# Un lot lourd n'est refait que si son contenu a changé.
+lot() {
+  local src="$1" bin="$2" t n; shift 2; if [ "$#" = 0 ]; then return 0; fi
+  t="$(mktemp -d)"; if [ -f "$bin" ]; then un "$CLE" "$t" "$bin" || true; fi; mkdir -p "$t/n"; tar -cf - -C "$src" "$@" | tar -xf - -C "$t/n"; n="$(empreinte "$t/n")"; rm -rf "$t/n"
+  if [ "$(empreinte "$t")" != "$n" ]; then tar -czf - -C "$src" "$@" | chiffrer "$bin"; echo "$(basename "$bin") refait"; fi; rm -rf "$t"
+}
 poser() {
   local v t; v="$(version)"; t="$(mktemp -d /opt/.prive.XXXXXX)"
   if ! ouvrir "$1" "$t"; then rm -rf "$t"; return 1; fi
@@ -21,12 +27,9 @@ poser() {
 case "${1:-installer}" in
   ouvrir) mkdir -p "$2"; ouvrir "$CLE" "$2" || { echo "Clé refusée."; exit 1; } ;;
   fermer)
-    LOURD=(); for d in public/frigo outils; do if [ -d "$2/$d" ]; then LOURD+=("./$d"); fi; done
+    A=(); B=(); for d in public/frigo outils; do if [ -d "$2/$d" ]; then A+=("./$d"); fi; done; if [ -d "$2/public/vision" ]; then B=(./public/vision); fi; LOURD=("${A[@]}" "${B[@]}")
     tar -czf - -C "$2" --exclude=.git --exclude=node_modules --exclude=.version "${LOURD[@]/#/--exclude=}" . | chiffrer "$BIN"
-    if [ "${#LOURD[@]}" -gt 0 ]; then
-      T="$(mktemp -d)"; if [ -f "$BIN2" ]; then un "$CLE" "$T" "$BIN2" || true; fi; mkdir -p "$T/n"; tar -cf - -C "$2" "${LOURD[@]}" | tar -xf - -C "$T/n"; N="$(empreinte "$T/n")"; rm -rf "$T/n"
-      if [ "$(empreinte "$T")" != "$N" ]; then tar -czf - -C "$2" "${LOURD[@]}" | chiffrer "$BIN2"; echo "paquet 2 refait"; fi; rm -rf "$T"
-    fi ;;
+    lot "$2" "$BIN2" "${A[@]}"; lot "$2" "$BIN3" "${B[@]}" ;;
   maj)
     if [ ! -f "$CLE" ] || [ "$(cat "$DEST/.version" 2>/dev/null)" = "$(version)" ]; then exit 0; fi
     poser "$CLE" && systemctl restart carnet ;;
